@@ -1053,7 +1053,7 @@ export default function DetalheCotacaoPage() {
   if (!cotacao) return <div className="p-6 text-center">Cotação não encontrada.</div>;
 
   return (
-    <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-6 print:p-0">
+    <div className="cotacao-comparativo p-3 md:p-4 max-w-7xl mx-auto space-y-3 print:p-0">
       <style>{`
         @page {
           margin: 0;
@@ -1081,7 +1081,7 @@ export default function DetalheCotacaoPage() {
         <Button variant="outline" onClick={() => navigate({ to: "/cotacoes" })} className="gap-2">
           <ArrowLeft className="w-4 h-4" /> Voltar às Cotações
         </Button>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => window.print()}
             className="bg-slate-800 hover:bg-slate-900 text-white gap-2"
@@ -1098,13 +1098,13 @@ export default function DetalheCotacaoPage() {
         </div>
       </div>
 
-      <div className="bg-white p-6 print:p-0 rounded-xl shadow-sm border border-slate-200 print:border-none print:shadow-none">
-        <div className="flex justify-between items-start">
+      <div className="bg-card px-4 py-3 print:p-0 border-b border-border print:border-none">
+        <div className="flex flex-wrap justify-between items-start gap-3">
           <div>
-            <span className="text-xs uppercase bg-blue-100 text-blue-800 font-bold px-2 py-1 rounded">
+            <span className="text-xs uppercase bg-secondary text-secondary-foreground font-bold px-2 py-1 rounded">
               Cotação Nº {cotacao.numero}
             </span>
-            <h1 className="text-2xl font-bold text-slate-800 mt-2">
+            <h1 className="text-lg font-bold text-foreground mt-2">
               Patrimônio / Equipamento: {cotacao.patrimonio || "Não informado"}
             </h1>
             <p className="text-sm text-slate-600 mt-1">
@@ -1115,7 +1115,7 @@ export default function DetalheCotacaoPage() {
               type="button"
               onClick={abrirEdicaoCabecalho}
               variant="outline"
-              className="mt-3 gap-2 print:hidden"
+              className="mt-2 h-8 gap-2 text-xs print:hidden"
             >
               <Pencil className="w-4 h-4" /> Editar patrimônio / setor
             </Button>
@@ -1127,30 +1127,30 @@ export default function DetalheCotacaoPage() {
             <span className="block text-xs text-slate-500">
               Valor Total Otimizado (Menores Preços):
             </span>
-            <span className="text-2xl font-extrabold text-green-600">{brl(valorTotalOtimo)}</span>
+            <span className="text-xl font-extrabold text-success tabular-nums">{brl(valorTotalOtimo)}</span>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3 print:hidden">
+      <div className="flex flex-wrap gap-2 print:hidden">
         <CotacaoItensLoteDialog cotacaoId={id} onSaved={fetchData} />
         <Button
           onClick={() => setIsVincularFornecedorOpen(true)}
           variant="outline"
-          className="border-blue-600 text-blue-600 hover:bg-blue-50 gap-2"
+          className="gap-2"
         >
           <Plus className="w-4 h-4" /> Vincular Fornecedor
         </Button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center print:hidden">
-          <h2 className="font-bold text-slate-800 text-base">Quadro Comparativo de Preços</h2>
-          <span className="text-xs text-slate-500">Valores em Reais (R$)</span>
+      <div className="bg-card overflow-hidden border border-quotation-rule rounded-md">
+        <div className="px-3 py-2 bg-muted border-b border-quotation-rule flex flex-wrap justify-between items-center gap-1 print:hidden">
+          <h2 className="font-bold text-foreground text-sm">Quadro Comparativo de Preços</h2>
+          <span className="text-xs text-muted-foreground">Valores em Reais (R$)</span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
-            <thead className="bg-slate-100 text-slate-700 text-xs uppercase">
+          <table className="cotacao-precos w-full text-left text-xs border-collapse">
+            <thead className="bg-muted text-foreground text-[11px] uppercase">
               <tr>
                 <th className="p-3 border-b">Cód.</th>
                 <th className="p-3 border-b">Item</th>
@@ -1165,38 +1165,48 @@ export default function DetalheCotacaoPage() {
                           fc.fornecedores?.razao_social ||
                           "Fornecedor"}
                       </div>
-                      <div className="text-[10px] text-slate-500 print:hidden flex justify-end gap-1 mt-1">
-                        <button
+                      <div className="print:hidden flex justify-end gap-1 mt-1">
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon"
+                          title="Orçamento / Compra"
+                          aria-label={`Orçamento / Compra: ${fc.fornecedores?.nome_fantasia || fc.fornecedores?.razao_social || "Fornecedor"}`}
                           onClick={() => abrirModalOrcamento(fc)}
-                          className="text-emerald-700 hover:underline font-semibold"
+                          className="h-7 w-7 text-success"
                         >
-                          Orçamento / Compra
-                        </button>
-                        <span>|</span>
-                        <button
+                          <ShoppingCart className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon"
+                          title="Editar preços"
+                          aria-label={`Editar preços: ${fc.fornecedores?.nome_fantasia || fc.fornecedores?.razao_social || "Fornecedor"}`}
                           onClick={() => abrirModalPrecos(fc)}
-                          className="text-blue-600 hover:underline"
+                          className="h-7 w-7 text-foreground"
                         >
-                          Editar Preços
-                        </button>
-                        <span>|</span>
-                        <button
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon"
+                          title="Excluir fornecedor"
+                          aria-label={`Excluir fornecedor: ${fc.fornecedores?.nome_fantasia || fc.fornecedores?.razao_social || "Fornecedor"}`}
                           onClick={() => handleRemoverFornecedor(fornId)}
-                          className="text-red-600 hover:underline"
+                          className="h-7 w-7 text-destructive"
                         >
-                          Excluir
-                        </button>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
                       </div>
                     </th>
                   );
                 })}
-                <th className="p-3 border-b text-right bg-emerald-50 text-emerald-900 font-bold">
+                <th className="cotacao-menor p-3 border-b text-right text-success font-bold">
                   Menor Preço (Total)
                 </th>
-                <th className="p-3 border-b text-center print:hidden">Ações Item</th>
+                <th className="p-3 border-b text-center print:hidden">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -1213,11 +1223,11 @@ export default function DetalheCotacaoPage() {
                 itens.map((item) => {
                   const menorInfo = menoresPrecosPorItem[item.id];
                   return (
-                    <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50">
-                      <td className="p-3 text-xs text-slate-500 font-mono">{item.codigo || "—"}</td>
-                      <td className="p-3 text-slate-800 font-medium">{item.descricao}</td>
-                      <td className="p-3 text-center text-slate-600">{item.quantidade}</td>
-                      <td className="p-3 text-center text-slate-600">{item.unidade}</td>
+                    <tr key={item.id} className="hover:bg-muted/50">
+                      <td className="p-3 text-xs text-muted-foreground font-mono whitespace-nowrap">{item.codigo || "—"}</td>
+                      <td className="p-3 text-foreground font-medium min-w-36">{item.descricao}</td>
+                      <td className="p-3 text-center text-muted-foreground">{item.quantidade}</td>
+                      <td className="p-3 text-center text-muted-foreground">{item.unidade}</td>
 
                       {fornecedoresCotacao.map((fc) => {
                         const fornId = fc.fornecedor_id || (fc as any).fornecedores?.id;
@@ -1249,7 +1259,7 @@ export default function DetalheCotacaoPage() {
                         );
                       })}
 
-                      <td className="p-3 text-right bg-emerald-50/50">
+                      <td className="cotacao-menor p-3 text-right">
                         {menorInfo ? (
                           <div>
                             <div className="font-bold text-success">
@@ -1272,7 +1282,9 @@ export default function DetalheCotacaoPage() {
                             variant="ghost"
                             size="icon"
                             onClick={() => abrirEdicaoItem(item)}
-                            className="h-8 w-8 text-blue-600 hover:text-blue-800"
+                            title="Editar item"
+                            aria-label={`Editar item: ${item.descricao}`}
+                            className="h-7 w-7 text-foreground"
                           >
                             <Pencil className="w-4 h-4" />
                           </Button>
@@ -1280,7 +1292,9 @@ export default function DetalheCotacaoPage() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleDeleteItem(item.id)}
-                            className="h-8 w-8 text-red-600 hover:text-red-800"
+                            title="Excluir item"
+                            aria-label={`Excluir item: ${item.descricao}`}
+                            className="h-7 w-7 text-destructive"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -1291,7 +1305,7 @@ export default function DetalheCotacaoPage() {
                 })
               )}
             </tbody>
-            <tfoot className="bg-slate-50 font-bold text-slate-800 border-t-2 border-slate-200">
+            <tfoot className="bg-muted font-bold text-foreground border-t-2 border-quotation-rule">
               <tr>
                 <td colSpan={4} className="p-3 text-right uppercase text-xs">
                   Total
@@ -1305,7 +1319,7 @@ export default function DetalheCotacaoPage() {
                     </td>
                   );
                 })}
-                <td className="p-3 text-right bg-emerald-100 text-emerald-900">
+                <td className="cotacao-menor p-3 text-right text-success">
                   {brl(valorTotalOtimo)}
                 </td>
                 <td className="print:hidden"></td>

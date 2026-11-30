@@ -34,6 +34,7 @@
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-border: var(--border);
+  --color-quotation-rule: var(--quotation-rule);
   --color-input: var(--input);
   --color-ring: var(--ring);
 }
@@ -63,6 +64,7 @@
   --success-foreground: #ffffff;
 
   --border: #e2e8f0;
+  --quotation-rule: oklch(0.76 0.018 250);
   --input: #e2e8f0;
   --ring: #f97316; /* Anel de foco atualizado para laranja */
 }
@@ -220,4 +222,35 @@ td button svg {
 }
 .blink-overdue {
   animation: blink-red 0.9s ease-in-out infinite;
+}
+
+/* Comparativo compacto, isolado das outras tabelas do aplicativo. */
+.cotacao-precos :is(th, td) {
+  padding: 0.5rem 0.625rem;
+  border-right: 1px solid var(--quotation-rule);
+  border-bottom: 1px solid var(--quotation-rule);
+  vertical-align: middle;
+  line-height: 1.35;
+}
+.cotacao-precos :is(th, td):last-child {
+  border-right: 0;
+}
+.cotacao-precos tfoot td {
+  border-bottom: 0;
+}
+.cotacao-precos td.text-right {
+  font-variant-numeric: tabular-nums;
+}
+.cotacao-precos .cotacao-menor {
+  background: color-mix(in oklab, var(--success) 8%, var(--card));
+}
+.cotacao-precos button:has(svg) {
+  padding: 0.25rem !important;
+  flex-shrink: 0;
+}
+@media screen {
+  .cotacao-comparativo .cotacao-assinaturas {
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+  }
 }
