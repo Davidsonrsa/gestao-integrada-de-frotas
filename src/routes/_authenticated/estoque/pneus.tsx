@@ -36,11 +36,13 @@ type Pneu = {
   recapagens?: number | null;
   data_instalacao?: string | null;
   lonas?: number | null;
+  horimetro_km?: number | null;
+  horimetro_km_tipo?: string | null;
   foto_path?: string | null;
 };
 type Equipamento = { id: string; numero: string; identificacao?: string | null; cl?: string | null; tipo_chassi?: string | null };
 
-const FORM_VAZIO = { codigo: "", marca: "", medida: "", valor: "", recapagens: "0", situacao: "EM ESTOQUE", data_instalacao: "", lonas: "" };
+const FORM_VAZIO = { codigo: "", marca: "", medida: "", valor: "", recapagens: "0", situacao: "EM ESTOQUE", data_instalacao: "", lonas: "", horimetro_km: "", horimetro_km_tipo: "h" };
 
 export default function EstoquePneusPage() {
   const { isAdmin } = useAuth();
@@ -95,7 +97,7 @@ export default function EstoquePneusPage() {
 
   function editarPneu(p: Pneu) {
     setEditId(p.id);
-    setForm({ codigo: p.codigo, marca: p.marca ?? "", medida: p.medida ?? "", valor: p.valor != null ? String(p.valor) : "", recapagens: String(p.recapagens ?? 0), situacao: p.status === "EM REFORMA" ? "EM REFORMA" : "EM ESTOQUE", data_instalacao: p.data_instalacao ?? "", lonas: p.lonas != null ? String(p.lonas) : "" });
+    setForm({ codigo: p.codigo, marca: p.marca ?? "", medida: p.medida ?? "", valor: p.valor != null ? String(p.valor) : "", recapagens: String(p.recapagens ?? 0), situacao: p.status === "EM REFORMA" ? "EM REFORMA" : "EM ESTOQUE", data_instalacao: p.data_instalacao ?? "", lonas: p.lonas != null ? String(p.lonas) : "", horimetro_km: p.horimetro_km != null ? String(p.horimetro_km) : "", horimetro_km_tipo: p.horimetro_km_tipo ?? "h" });
     setFotoFile(null);
     if (fotoInputRef.current) fotoInputRef.current.value = "";
     document.getElementById("form-pneu")?.scrollIntoView({ behavior: "smooth" });
@@ -185,6 +187,8 @@ export default function EstoquePneusPage() {
           recapagens: Number(form.recapagens || 0),
           data_instalacao: form.data_instalacao || null,
           lonas: form.lonas ? Number(form.lonas) : null,
+          horimetro_km: form.horimetro_km ? Number(form.horimetro_km) : null,
+          horimetro_km_tipo: form.horimetro_km ? form.horimetro_km_tipo : null,
         };
         if (foto_path) patch.foto_path = foto_path;
         if (atual && !atual.equipamento_id && (atual.status ?? "EM ESTOQUE") !== "DESCARTADO" && atual.status !== "AG. CONSERTO") {
@@ -205,6 +209,8 @@ export default function EstoquePneusPage() {
         recapagens: Number(form.recapagens || 0),
         data_instalacao: form.data_instalacao || null,
         lonas: form.lonas ? Number(form.lonas) : null,
+          horimetro_km: form.horimetro_km ? Number(form.horimetro_km) : null,
+          horimetro_km_tipo: form.horimetro_km ? form.horimetro_km_tipo : null,
         status: form.situacao,
         estado: form.situacao,
         foto_path,
@@ -335,7 +341,7 @@ export default function EstoquePneusPage() {
                     Instalado em:
                     <input type="date" defaultValue={pneuSel.data_instalacao ?? ""} key={pneuSel.id + (pneuSel.data_instalacao ?? "")} onBlur={(e) => { if (e.target.value !== (pneuSel.data_instalacao ?? "")) void alterarPneu(pneuSel, { data_instalacao: e.target.value || null }); }} className="rounded border border-slate-300 px-1 py-0.5" />
                   </label>
-                  <p className="text-xs">Lonas: <b>{pneuSel.lonas ?? "—"}</b></p>
+                  <p className="text-xs">Lonas: <b>{pneuSel.lonas ?? "—"}</b>{pneuSel.horimetro_km != null && <> · Instalado com: <b>{pneuSel.horimetro_km} {pneuSel.horimetro_km_tipo === "km" ? "km" : "h"}</b></>}</p>
                   <div className="grid grid-cols-2 gap-2 pt-2">
                     <button type="button" onClick={() => setRodizio(!rodizio)} className={`flex items-center justify-center gap-1 rounded-md border p-2 text-xs font-bold ${rodizio ? "bg-sky-100" : ""}`}>
                       <RotateCw className="h-4 w-4" /> {pendenteId ? "Reposicionar" : "Rodízio"}
@@ -401,7 +407,7 @@ export default function EstoquePneusPage() {
                   <div className="flex-1">
                     <p className="font-bold">{p.codigo}</p>
                     <p className="text-xs text-slate-500">
-                      {[p.marca, p.medida].filter(Boolean).join(" · ") || "—"} · {p.recapagens ?? 0} recap.{p.lonas ? ` · ${p.lonas} lonas` : ""}{p.data_instalacao ? ` · inst. ${p.data_instalacao.split("-").reverse().join("/")}` : ""} · {p.status || "EM ESTOQUE"}
+                      {[p.marca, p.medida].filter(Boolean).join(" · ") || "—"} · {p.recapagens ?? 0} recap.{p.lonas ? ` · ${p.lonas} lonas` : ""}{p.horimetro_km != null ? ` · ${p.horimetro_km} ${p.horimetro_km_tipo === "km" ? "km" : "h"}` : ""}{p.data_instalacao ? ` · inst. ${p.data_instalacao.split("-").reverse().join("/")}` : ""} · {p.status || "EM ESTOQUE"}
                       {p.equipamento_id && ` · ${nomeEquip(p.equipamento_id)} (${p.posicao ?? "—"})`}
                     </p>
                   </div>
@@ -441,6 +447,13 @@ export default function EstoquePneusPage() {
                 ))}
               </select>
               <input type="number" min="1" step="1" value={form.lonas} onChange={(e) => setForm({ ...form, lonas: e.target.value })} placeholder="Qtd. de lonas" className="rounded-md border border-slate-300 p-2 text-sm" />
+              <div className="col-span-2 flex gap-2">
+                <input type="number" min="0" step="0.1" value={form.horimetro_km} onChange={(e) => setForm({ ...form, horimetro_km: e.target.value })} placeholder="Horímetro ou KM na instalação" className="flex-1 rounded-md border border-slate-300 p-2 text-sm" />
+                <select value={form.horimetro_km_tipo} onChange={(e) => setForm({ ...form, horimetro_km_tipo: e.target.value })} className="rounded-md border border-slate-300 p-2 text-sm">
+                  <option value="h">Horas (h)</option>
+                  <option value="km">KM</option>
+                </select>
+              </div>
               <label className="flex flex-col text-xs text-slate-600">Data de instalação
                 <input type="date" value={form.data_instalacao} onChange={(e) => setForm({ ...form, data_instalacao: e.target.value })} className="rounded-md border border-slate-300 p-2 text-sm" />
               </label>
