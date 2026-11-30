@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { correspondeBusca, normalizarBusca, padraoIlikeBusca, padroesIlikeNotas } from "./busca";
+import {
+  correspondeBusca,
+  normalizarBusca,
+  padraoIlikeBusca,
+  padroesIlikeNotas,
+  todasPalavrasCorrespondem,
+} from "./busca";
 
 test("RE-21 é encontrado com qualquer formatação", () => {
   for (const t of ["RE-21", "RE21", "re21", "re-21", "RE 21"]) {
@@ -29,4 +35,13 @@ test("busca de notas mantém prefixos tolerantes a separadores", () => {
   for (const termo of ["RE-21", "RE21", "re21", "re-21", "RE 21"]) {
     assert.ok(padroesIlikeNotas(termo).includes("%RE%21%"), termo);
   }
+});
+
+test("busca de itens cotados exige todas as palavras, em qualquer ordem", () => {
+  const item = "Filtro Óleo Hidráulico 10W30";
+  assert.strictEqual(todasPalavrasCorrespondem("oleo filtro", item), true);
+  assert.strictEqual(todasPalavrasCorrespondem("filtro 10w30", item), true);
+  assert.strictEqual(todasPalavrasCorrespondem("FILTRO-OLEO", item), true);
+  assert.strictEqual(todasPalavrasCorrespondem("filtro ar", item), false);
+  assert.strictEqual(todasPalavrasCorrespondem("", item), true);
 });

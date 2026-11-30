@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { correspondeBusca } from "@/lib/busca";
+import { correspondeBusca, todasPalavrasCorrespondem } from "@/lib/busca";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,19 @@ const statusConfig = {
 
 type StatusCotacao = keyof typeof statusConfig;
 
+interface ItemCotacaoBusca {
+  cotacao_id: string;
+  codigo?: string | null;
+  descricao?: string | null;
+  marca?: string | null;
+  modelo?: string | null;
+}
+
+interface FornecedorCotacaoBusca {
+  cotacao_id: string;
+  fornecedores?: { razao_social?: string | null; nome_fantasia?: string | null } | null;
+}
+
 function normalizarStatus(status?: string | null): StatusCotacao {
   const statusNormalizado = String(status || "").toLowerCase();
   if (statusNormalizado === "rascunho") return "aberto";
@@ -58,18 +71,44 @@ export default function ListaCotacoesPage() {
   const [filtroPatrimonio, setFiltroPatrimonio] = useState("");
   const [filtroSetor, setFiltroSetor] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("TODOS");
+  const [filtroItem, setFiltroItem] = useState("");
+  const [textoItens, setTextoItens] = useState<Record<string, string[]>>({});
   const [salvandoStatusId, setSalvandoStatusId] = useState<string | null>(null);
 
   const fetchCotacoes = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from("cotacoes")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const [cotRes, itensRes, fornRes] = await Promise.all([
+        supabase.from("cotacoes").select("*").order("created_at", { ascending: false }),
+        supabase.from("cotacao_itens").select("cotacao_id, codigo, descricao, marca, modelo"),
+        supabase
+          .from("cotacao_fornecedores")
+          .select("cotacao_id, fornecedores(razao_social, nome_fantasia)"),
+      ]);
 
+      const { data, error } = cotRes;
       if (error) throw error;
       setCotacoes(data || []);
+
+      const itens = (itensRes.data ?? []) as unknown as ItemCotacaoBusca[];
+      const fornecedores = (fornRes.data ?? []) as unknown as FornecedorCotacaoBusca[];
+
+      const mapa = new Map<string, string[]>();
+      const registrar = (cotacaoId: string, valores: unknown[]) => {
+        const atual = mapa.get(cotacaoId) ?? [];
+        atual.push(...valores.map((v) => String(v ?? "")).filter(Boolean));
+        mapa.set(cotacaoId, atual);
+      };
+      for (const item of itens) {
+        registrar(item.cotacao_id, [item.codigo, item.descricao, item.marca, item.modelo]);
+      }
+      for (const forn of fornecedores) {
+        registrar(forn.cotacao_id, [
+          forn.fornecedores?.razao_social,
+          forn.fornecedores?.nome_fantasia,
+        ]);
+      }
+      setTextoItens(Object.fromEntries(mapa));
     } catch (error: unknown) {
       const err = error as Error;
       toast.error("Erro ao carregar cotações: " + err.message);
@@ -90,12 +129,13 @@ export default function ListaCotacoesPage() {
 
       const matchSetor = (cot.setor || "").toLowerCase().includes(filtroSetor.toLowerCase());
 
-      const matchStatus =
-        filtroStatus === "TODOS" || normalizarStatus(cot.status) === filtroStatus;
+      const matchStatus = filtroStatus === "TODOS" || normalizarStatus(cot.status) === filtroStatus;
 
-      return matchNumero && matchPatrimonio && matchSetor && matchStatus;
+      const matchItem = todasPalavrasCorrespondem(filtroItem, ...(textoItens[cot.id] ?? []));
+
+      return matchNumero && matchPatrimonio && matchSetor && matchStatus && matchItem;
     });
-  }, [cotacoes, filtroNumero, filtroPatrimonio, filtroSetor, filtroStatus]);
+  }, [cotacoes, filtroNumero, filtroPatrimonio, filtroSetor, filtroStatus, filtroItem, textoItens]);
 
   async function handleDelete(id: string) {
     if (!confirm("Deseja realmente excluir esta cotação?")) return;
@@ -114,9 +154,7 @@ export default function ListaCotacoesPage() {
     const statusAnterior = cotacoes.find((cotacao) => cotacao.id === id)?.status;
     setSalvandoStatusId(id);
     setCotacoes((cotacoesAtuais) =>
-      cotacoesAtuais.map((cotacao) =>
-        cotacao.id === id ? { ...cotacao, status } : cotacao,
-      ),
+      cotacoesAtuais.map((cotacao) => (cotacao.id === id ? { ...cotacao, status } : cotacao)),
     );
 
     try {
@@ -172,53 +210,70 @@ export default function ListaCotacoesPage() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
         <div>
-          <label className="text-xs font-semibold text-slate-600">Filtrar por Número</label>
+          <label className="text-xs font-semibold text-slate-600">
+            Pesquisar por item cotado, código ou fornecedor
+          </label>
           <div className="relative mt-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-3" />
             <Input
-              placeholder="Ex: 0004"
-              value={filtroNumero}
-              onChange={(e) => setFiltroNumero(e.target.value)}
+              placeholder="Ex: filtro oleo, 1510, Silva Peças"
+              value={filtroItem}
+              onChange={(e) => setFiltroItem(e.target.value)}
               className="pl-9"
             />
           </div>
         </div>
 
-        <div>
-          <label className="text-xs font-semibold text-slate-600">Patrimônio / Equipamento</label>
-          <Input
-            placeholder="Ex: RE50"
-            value={filtroPatrimonio}
-            onChange={(e) => setFiltroPatrimonio(e.target.value)}
-            className="mt-1"
-          />
-        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Filtrar por Número</label>
+            <div className="relative mt-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-3" />
+              <Input
+                placeholder="Ex: 0004"
+                value={filtroNumero}
+                onChange={(e) => setFiltroNumero(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          </div>
 
-        <div>
-          <label className="text-xs font-semibold text-slate-600">Setor</label>
-          <Input
-            placeholder="Ex: Manutenção"
-            value={filtroSetor}
-            onChange={(e) => setFiltroSetor(e.target.value)}
-            className="mt-1"
-          />
-        </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Patrimônio / Equipamento</label>
+            <Input
+              placeholder="Ex: RE50"
+              value={filtroPatrimonio}
+              onChange={(e) => setFiltroPatrimonio(e.target.value)}
+              className="mt-1"
+            />
+          </div>
 
-        <div>
-          <label className="text-xs font-semibold text-slate-600">Status</label>
-          <select
-            value={filtroStatus}
-            onChange={(e) => setFiltroStatus(e.target.value)}
-            className="w-full mt-1 border border-slate-300 rounded-md p-2 text-sm bg-white h-10"
-          >
-            <option value="TODOS">Todos</option>
-            <option value="aberto">Em Aberto</option>
-            <option value="analise">Em Análise</option>
-            <option value="aprovada">Aprovada</option>
-            <option value="recusada">Recusada</option>
-          </select>
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Setor</label>
+            <Input
+              placeholder="Ex: Manutenção"
+              value={filtroSetor}
+              onChange={(e) => setFiltroSetor(e.target.value)}
+              className="mt-1"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-slate-600">Status</label>
+            <select
+              value={filtroStatus}
+              onChange={(e) => setFiltroStatus(e.target.value)}
+              className="w-full mt-1 border border-slate-300 rounded-md p-2 text-sm bg-white h-10"
+            >
+              <option value="TODOS">Todos</option>
+              <option value="aberto">Em Aberto</option>
+              <option value="analise">Em Análise</option>
+              <option value="aprovada">Aprovada</option>
+              <option value="recusada">Recusada</option>
+            </select>
+          </div>
         </div>
       </div>
 

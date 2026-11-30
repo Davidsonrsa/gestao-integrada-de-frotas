@@ -14,11 +14,21 @@ export function correspondeBusca(termo: string, ...valores: unknown[]): boolean 
   return valores.some((v) => normalizarBusca(v).includes(t));
 }
 
+/** Verdadeiro quando todas as palavras do termo aparecem em algum dos valores, em qualquer ordem. */
+export function todasPalavrasCorrespondem(termo: string, ...valores: unknown[]): boolean {
+  const palavras = String(termo ?? "")
+    .split(/\s+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (!palavras.length) return true;
+  return palavras.every((palavra) => correspondeBusca(palavra, ...valores));
+}
+
 /** Padrão ILIKE tolerante a separadores, preservando a divisão entre palavras. */
 export function padraoIlikeBusca(termo: string): string {
-  const partes = termo.split(/[^\p{L}\p{N}]+/u).flatMap((parte) =>
-    normalizarBusca(parte).match(/[A-Z]+|[0-9]+/g) ?? [],
-  );
+  const partes = termo
+    .split(/[^\p{L}\p{N}]+/u)
+    .flatMap((parte) => normalizarBusca(parte).match(/[A-Z]+|[0-9]+/g) ?? []);
   return partes.length ? `%${partes.join("%")}%` : "";
 }
 
