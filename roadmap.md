@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Equipamento: cadastrar dados do contrato, início e término na ficha, com edição somente pelo administrador
+
 - [x] Compactar o comparativo de cotações e reforçar separações entre itens e fornecedores — cotação salva e edição de preços conferidas
 - [x] Notas fiscais: ampliar visualização de descrição/observação e manter o mesmo conteúdo no formulário de edição — nota 15 conferida e testes de preservação aprovados
 

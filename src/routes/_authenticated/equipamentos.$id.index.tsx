@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
 import { solicitarLocalizacaoHorimetro } from "@/lib/horimetro-localizacao";
 import { podeEditarImplemento } from "@/lib/implemento-permissoes";
+import { podeEditarContrato } from "@/lib/equipamento-contrato";
 import { EquipamentoCustosNotas } from "@/components/EquipamentoCustosNotas";
 import { toast } from "sonner";
 import {
@@ -113,6 +114,9 @@ type Equip = {
   h_implemento: number | null;
   h_implemento_revisao: number | null;
   proxima_manutencao_implemento: number | null;
+  dados_contrato: string | null;
+  contrato_inicio: string | null;
+  contrato_termino: string | null;
 };
 
 const IMPLEMENTOS_COM_HORIMETRO = ["RV-01", "RV-02", "RV-03"];
@@ -392,6 +396,7 @@ function EquipamentoDetail() {
   }
 
   const ro = !isAdmin;
+  const contratoReadOnly = !podeEditarContrato(role);
   const hrRodadoCalc =
     form.horimetro_atual != null && form.h_revisao != null
       ? Math.max(0, Number(form.horimetro_atual) - Number(form.h_revisao))
@@ -737,6 +742,38 @@ function EquipamentoDetail() {
             onChange={(e) => setForm({ ...form, localizacao: e.target.value })}
           />
         </Field>
+
+        <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-3">
+          <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            Contrato
+          </h4>
+          <Field label="Dados do contrato">
+            <Input
+              value={form.dados_contrato ?? ""}
+              readOnly={contratoReadOnly}
+              placeholder="Número, nome ou objeto do contrato"
+              onChange={(e) => setForm({ ...form, dados_contrato: e.target.value || null })}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Início do contrato">
+              <Input
+                type="date"
+                value={form.contrato_inicio ?? ""}
+                readOnly={contratoReadOnly}
+                onChange={(e) => setForm({ ...form, contrato_inicio: e.target.value || null })}
+              />
+            </Field>
+            <Field label="Término do contrato">
+              <Input
+                type="date"
+                value={form.contrato_termino ?? ""}
+                readOnly={contratoReadOnly}
+                onChange={(e) => setForm({ ...form, contrato_termino: e.target.value || null })}
+              />
+            </Field>
+          </div>
+        </div>
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Operador / contato">
