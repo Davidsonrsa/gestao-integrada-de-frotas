@@ -224,6 +224,17 @@ td button svg {
   animation: blink-red 0.9s ease-in-out infinite;
 }
 
+.notas-tabela :is(th, td) {
+  padding: 0.5rem;
+  vertical-align: top;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  line-height: 1.4;
+}
+.notas-tabela :is(th, td):last-child {
+  border-right: 0;
+}
+
 /* Comparativo compacto, isolado das outras tabelas do aplicativo. */
 .cotacao-precos :is(th, td) {
   padding: 0.5rem 0.625rem;

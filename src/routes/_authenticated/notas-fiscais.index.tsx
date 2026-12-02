@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { correspondeBusca, padroesIlikeNotas } from "@/lib/busca";
+import { textosNota, salvarTextosNota } from "@/lib/nota-textos";
 import { createFileRoute } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { requireAdmin } from "@/lib/route-guards";
@@ -375,7 +376,7 @@ function NotasFiscaisPage() {
     setCl(nota.cl === "—" ? "" : nota.cl);
     setEmissao(nota.data && nota.data !== "—" ? nota.data.split("T")[0] : "");
     setValorTotal(String(nota.valor || ""));
-    setDescricaoProduto(nota.descricao_produto === "—" ? "" : nota.descricao_produto);
+    setDescricaoProduto(textosNota(nota).principal);
     setVenc01(nota.venc01 || "");
     setVenc02(nota.venc02 || "");
     setVenc03(nota.venc03 || "");
@@ -462,6 +463,7 @@ function NotasFiscaisPage() {
         venc04: venc04 || null,
         venc05: venc05 || null,
         observacao: observacao.trim() || null,
+        ...(notaSelecionada ? salvarTextosNota(notaSelecionada, descricaoProduto, observacao) : {}),
       };
 
       if (notaSelecionada) {
@@ -857,16 +859,16 @@ function NotasFiscaisPage() {
 
       <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="notas-tabela w-full text-left text-xs border-collapse">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
               <tr>
                 <th className="p-3">NF</th>
                 <th className="p-3">Fornecedor</th>
-                <th className="p-3">Equipamento</th>
+                <th className="p-3">Equip.</th>
                 <th className="p-3">CL</th>
                 <th className="p-3">Emissão</th>
                 <th className="p-3">Vencimentos</th>
-                <th className="p-3">Descrição/Observação</th>
+                <th className="p-3 w-[30%]">Descrição/Observação</th>
                 <th className="p-3 text-right">Valor</th>
                 <th className="p-3 text-center">Ações</th>
               </tr>
@@ -888,28 +890,32 @@ function NotasFiscaisPage() {
                 notasFiltradas.map((nota) => (
                   <tr key={nota.id} className="hover:bg-slate-50/50">
                     <td className="p-3 font-medium">{nota.nf}</td>
-                    <td className="p-3">{nota.fornecedor}</td>
-                    <td className="p-3">{nota.identificacao}</td>
+                    <td className="p-3 max-w-44 whitespace-normal break-words">{nota.fornecedor}</td>
+                    <td className="p-3 max-w-28 whitespace-normal break-words">{nota.identificacao}</td>
                     <td className="p-3 font-semibold text-blue-600">{nota.cl || "—"}</td>
-                    <td className="p-3">{formatDate(nota.data)}</td>
-                    <td className="p-3 text-[11px] text-slate-600">
+                    <td className="p-3 whitespace-nowrap">{formatDate(nota.data)}</td>
+                    <td className="p-3 text-[11px] text-muted-foreground">
                       {[nota.venc01, nota.venc02, nota.venc03, nota.venc04, nota.venc05]
                         .filter(Boolean)
                         .map(formatDate)
-                        .join(", ") || "—"}
+                        .map((data, index) => <div key={index} className="whitespace-nowrap">{data}</div>)}
                     </td>
-                    <td className="p-3 max-w-[150px] truncate">
-                      {nota.descricao_produto !== "—"
-                        ? nota.descricao_produto
-                        : nota.observacao || "—"}
+                    <td className="p-3 min-w-56 whitespace-pre-wrap break-words">
+                      <div className="text-foreground">{textosNota(nota).principal || "—"}</div>
+                      {textosNota(nota).descricao && textosNota(nota).observacao &&
+                        textosNota(nota).observacao !== textosNota(nota).descricao && (
+                        <div className="mt-1 text-muted-foreground">{textosNota(nota).observacao}</div>
+                      )}
                     </td>
-                    <td className="p-3 text-right font-medium">{formatBRL(nota.valor)}</td>
+                    <td className="p-3 text-right font-medium whitespace-nowrap tabular-nums">{formatBRL(nota.valor)}</td>
                     <td className="p-3 text-center">
                       <div className="flex items-center justify-center gap-1.5">
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 text-blue-600 hover:bg-blue-50"
+                          title="Editar nota fiscal"
+                          aria-label={`Editar nota fiscal ${nota.nf}`}
                           onClick={() => abrirEdicao(nota)}
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -918,6 +924,8 @@ function NotasFiscaisPage() {
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 text-red-600 hover:bg-red-50"
+                          title="Excluir nota fiscal"
+                          aria-label={`Excluir nota fiscal ${nota.nf}`}
                           onClick={() => handleDeletarNota(nota.id, nota.nf)}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -966,11 +974,11 @@ function NotasFiscaisPage() {
           if (!open) limparFormulario();
         }}
       >
-        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Editar Nota Fiscal #{numeroNf}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSalvarNota} className="space-y-4 pt-2">
+          <form onSubmit={handleSalvarNota} className="space-y-3 pt-1">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Número da NF</Label>
@@ -1072,12 +1080,26 @@ function NotasFiscaisPage() {
               </div>
             </div>
             <div>
-              <Label>Descrição do Produto / Observação</Label>
+              <Label htmlFor="nota-texto-edicao">Descrição do Produto / Observação</Label>
               <Textarea
+                id="nota-texto-edicao"
+                rows={4}
+                className="min-h-24"
                 value={descricaoProduto}
                 onChange={(e) => setDescricaoProduto(e.target.value)}
               />
             </div>
+            {notaSelecionada && textosNota(notaSelecionada).descricao && (
+              <div>
+                <Label htmlFor="nota-observacao-edicao">Observação complementar</Label>
+                <Textarea
+                  id="nota-observacao-edicao"
+                  rows={2}
+                  value={observacao}
+                  onChange={(e) => setObservacao(e.target.value)}
+                />
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-2">
               <Button
                 type="button"

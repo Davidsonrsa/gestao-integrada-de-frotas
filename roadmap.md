@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Compactar o comparativo de cotações e reforçar separações entre itens e fornecedores — cotação salva e edição de preços conferidas
+- [x] Notas fiscais: ampliar visualização de descrição/observação e manter o mesmo conteúdo no formulário de edição — nota 15 conferida e testes de preservação aprovados
+
 - [x] Monitoring: liberar campos de implemento para colaboradores sem liberar operadores — edição, salvamento e recarga verificados
 - [x] Monitoring: corrigir busca de notas com espaços e acentos, preservando pesquisa de prefixos — nota existente encontrada e 10 testes aprovados
 
