@@ -25,7 +25,9 @@ export function Retroescavadeira3D({ montados, posSel, onClick }: Props) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold">Lado {lado === "E" ? "esquerdo (E)" : "direito (D)"}</span>
+        <span className="text-sm font-semibold">
+          Lado {lado === "E" ? "esquerdo (E)" : "direito (D)"}
+        </span>
         <Button type="button" size="sm" onClick={() => setLado(espelhado ? "E" : "D")}>
           <RotateCw className="h-4 w-4" /> Virar equipamento
         </Button>
@@ -54,19 +56,36 @@ export function Retroescavadeira3D({ montados, posSel, onClick }: Props) {
               style={{ left: `${x}%`, top: `${r.y}%`, width: `${r.w}%`, aspectRatio: "1" }}
             >
               <span
-                className={`absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold leading-tight text-white shadow ${sel ? "bg-slate-700 ring-2 ring-amber-400" : "bg-slate-900/85"}`}
+                className="absolute inset-0 flex flex-col items-center justify-center rounded-full border-2 bg-transparent text-center leading-tight"
+                style={{
+                  borderColor: sel ? "#f59e0b" : "transparent",
+                  boxShadow: sel ? "0 0 0 2px rgba(251,191,36,.45)" : undefined,
+                  color: "#ffffff",
+                  textShadow: "0 1px 3px #000000, 0 0 2px #000000",
+                }}
               >
-                {pos}
-                <span className="block font-normal">{p ? p.codigo.slice(0, 11) : "vazio"}</span>
-                {c && <span className="mt-0.5 block h-1 rounded" style={{ background: c.bg }} />}
+                <span className="text-[12px] font-black sm:text-sm">{pos}</span>
+                <span className="max-w-full truncate px-1 text-[8px] font-semibold sm:text-[9px]">
+                  {p ? p.codigo.slice(0, 11) : "vazio"}
+                </span>
+                {c && (
+                  <span
+                    className="mt-1 block h-1.5 w-1/2 rounded-full"
+                    style={{ background: c.bg }}
+                  />
+                )}
               </span>
             </button>
           );
         })}
       </div>
       <div className="grid gap-2 text-[11px] sm:grid-cols-2">
-        <div className="rounded border border-slate-200 bg-white p-2"><b>Dianteiros (1E/1D):</b> {MEDIDAS_RE.dianteiro.join(" ou ")}</div>
-        <div className="rounded border border-slate-200 bg-white p-2"><b>Traseiros (2E/2D):</b> {MEDIDAS_RE.traseiro.join(", ")}</div>
+        <div className="rounded border border-slate-200 bg-white p-2">
+          <b>Dianteiros (1E/1D):</b> {MEDIDAS_RE.dianteiro.join(" ou ")}
+        </div>
+        <div className="rounded border border-slate-200 bg-white p-2">
+          <b>Traseiros (2E/2D):</b> {MEDIDAS_RE.traseiro.join(", ")}
+        </div>
       </div>
     </div>
   );

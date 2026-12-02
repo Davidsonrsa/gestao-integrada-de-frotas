@@ -34,15 +34,21 @@ export function CarroChassi({ montados, posSel, onClick }: Props) {
               style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}
             >
               <span
-                className="flex h-full w-full items-center justify-center rounded-[4px] border-2 text-[9px] font-bold leading-none"
+                className="relative flex h-full w-full items-center justify-center rounded-[4px] border-2 bg-transparent text-[10px] font-black leading-none"
                 style={{
-                  background: c ? `${c.bg}dd` : "rgba(255,255,255,0.12)",
-                  borderColor: sel ? "#f59e0b" : c ? c.bg : "rgba(255,255,255,0.55)",
-                  color: c ? c.fg : "#ffffff",
-                  boxShadow: sel ? "0 0 0 2px #fbbf24" : "0 1px 2px rgba(0,0,0,.4)",
+                  borderColor: sel ? "#f59e0b" : "transparent",
+                  color: "#ffffff",
+                  textShadow: "0 1px 3px #000000, 0 0 2px #000000",
+                  boxShadow: sel ? "0 0 0 2px rgba(251,191,36,.45)" : undefined,
                 }}
               >
                 {r.pos}
+                {c && (
+                  <span
+                    className="absolute inset-x-1 bottom-0.5 h-1 rounded-full"
+                    style={{ background: c.bg }}
+                  />
+                )}
               </span>
             </button>
           );
