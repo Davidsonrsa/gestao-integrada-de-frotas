@@ -14,6 +14,7 @@ import {
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { requireAcessoMedicoes } from "@/lib/route-guards";
+import { formatarDuasCasas } from "@/lib/medicao-formatacao";
 import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/medicoes")({
   beforeLoad: requireAcessoMedicoes,
@@ -1614,18 +1615,18 @@ const calcularTotalMes = (mesId: string) => {
                         <tr className="bg-gray-200 font-bold text-center border-t border-gray-800 text-[10px]">
                           <td className="p-0.5 border-r border-gray-800" colSpan={4}>TOTAL GERAL</td>
                           <td className="p-0.5 border-r border-gray-800 text-orange-900">
-                            R$ {valorMensalFixo.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                            R$ {formatarDuasCasas(valorMensalFixo)}
                           </td>
                           <td className="p-0.5 border-r border-gray-800">{totalHoras50Mes > 0 ? totalHoras50Mes.toFixed(2) : ""}</td>
                           <td className="p-0.5 border-r border-gray-800">{totalHoras100Mes > 0 ? totalHoras100Mes.toFixed(2) : ""}</td>
                           <td className="p-0.5 border-r border-gray-800 text-green-900">
-                            R$ {totalValor50Mes.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                            R$ {formatarDuasCasas(totalValor50Mes)}
                           </td>
                           <td className="p-0.5 border-r border-gray-800 text-green-900">
-                            R$ {totalValor100Mes.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                            R$ {formatarDuasCasas(totalValor100Mes)}
                           </td>
                           <td className="p-0.5 text-right font-extrabold text-blue-900">
-                            TOTAL: R$ {(valorMensalFixo + totalValor50Mes + totalValor100Mes).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                            TOTAL: R$ {formatarDuasCasas(valorMensalFixo + totalValor50Mes + totalValor100Mes)}
                           </td>
                         </tr>
                       </tfoot>
@@ -1920,11 +1921,7 @@ const calcularTotalMes = (mesId: string) => {
                               {totalHorasDia > 0 ? totalHorasDia.toFixed(2) : ""}
                             </td>
                             <td className="p-0.5 border-r border-gray-300 text-green-700">
-                              {valorTotalDia > 0
-                                ? valorTotalDia.toLocaleString("pt-BR", {
-                                    minimumFractionDigits: 2,
-                                  })
-                                : ""}
+                              {valorTotalDia > 0 ? formatarDuasCasas(valorTotalDia) : ""}
                             </td>
                             <td className="p-0.5">
                               <input
@@ -1964,7 +1961,7 @@ const calcularTotalMes = (mesId: string) => {
                           {totalGeralHoras.toFixed(2)}
                         </td>
                         <td className="p-1 border-r border-gray-800 text-green-800">
-                          R$ {totalGeralValor.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                          R$ {formatarDuasCasas(totalGeralValor)}
                         </td>
                         <td></td>
                       </tr>
@@ -1975,7 +1972,7 @@ const calcularTotalMes = (mesId: string) => {
                 <div className="flex flex-wrap justify-end gap-4 border border-gray-800 bg-orange-50 p-2 text-xs font-bold text-gray-900 print:hidden">
                   <span>
                     Total do contrato no mês: {totalContrato.horas.toFixed(2)}h | R${" "}
-                    {totalContrato.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                    {formatarDuasCasas(totalContrato.valor)}
                   </span>
                 </div>
 
