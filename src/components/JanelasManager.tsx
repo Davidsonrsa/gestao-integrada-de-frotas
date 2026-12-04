@@ -28,6 +28,9 @@ export function JanelasManager() {
 
   useEffect(() => {
     if (estaEmJanela()) return;
+    // Dentro da pré-visualização do editor o login não chega às janelas internas
+    // (a tela fica em branco); ali os links navegam normalmente.
+    if (window.parent !== window) return;
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
