@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { JanelasManager } from "@/components/JanelasManager";
 
 function NotFoundComponent() {
   return (
@@ -241,6 +242,8 @@ function RootComponent() {
         {/* Conteúdo das páginas */}
         <Outlet />
       </div>
+
+      <JanelasManager />
 
       <Toaster richColors position="top-center" />
     </QueryClientProvider>

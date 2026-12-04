@@ -64,3 +64,5 @@ Não há script de testes automatizados no `package.json`; para mudanças de com
 - [src/routes/README.md](src/routes/README.md): convenções detalhadas de rotas.
 - [src/integrations/supabase/client.ts](src/integrations/supabase/client.ts): cliente Supabase no browser/SSR.
 - [vite.config.ts](vite.config.ts): configuração integrada do Vite/TanStack Start.
+
+- Windowed navigation: a root-level JanelasManager intercepts same-origin link clicks and opens them in draggable iframe windows (iframe name gif-janela disables interception inside), so every page works unchanged in multiple windows.
