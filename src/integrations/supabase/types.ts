@@ -1829,6 +1829,8 @@ export type Database = {
           created_at: string
           data: string
           equipamento: string
+          horas_improdutivas: number | null
+          horas_produtivas: number | null
           id: number
           manha_final: number | null
           manha_inicio: number | null
@@ -1837,6 +1839,7 @@ export type Database = {
           tarde_final: number | null
           tarde_inicio: number | null
           valor_hora: number
+          valor_hora_improdutiva: number | null
         }
         ComputedFields: never
         Insert: {
@@ -1845,6 +1848,8 @@ export type Database = {
           created_at?: string
           data: string
           equipamento: string
+          horas_improdutivas?: number | null
+          horas_produtivas?: number | null
           id?: number
           manha_final?: number | null
           manha_inicio?: number | null
@@ -1853,6 +1858,7 @@ export type Database = {
           tarde_final?: number | null
           tarde_inicio?: number | null
           valor_hora?: number
+          valor_hora_improdutiva?: number | null
         }
         Update: {
           contrato?: string
@@ -1860,6 +1866,8 @@ export type Database = {
           created_at?: string
           data?: string
           equipamento?: string
+          horas_improdutivas?: number | null
+          horas_produtivas?: number | null
           id?: number
           manha_final?: number | null
           manha_inicio?: number | null
@@ -1868,6 +1876,7 @@ export type Database = {
           tarde_final?: number | null
           tarde_inicio?: number | null
           valor_hora?: number
+          valor_hora_improdutiva?: number | null
         }
         Relationships: [
           {

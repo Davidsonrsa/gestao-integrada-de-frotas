@@ -3,6 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardFinanceiro } from "@/components/DashboardFinanceiro";
 import { requireAdmin } from "@/lib/route-guards";
+import {
+  calcularHorasBomDespacho,
+  isContratoBomDespacho,
+  VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
+  VALOR_HORA_PRODUTIVA_BOM_DESPACHO,
+} from "@/lib/medicao-bom-despacho";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -84,6 +90,9 @@ interface MedicaoFinanceira {
   manha_final: number | null;
   tarde_inicio: number | null;
   tarde_final: number | null;
+  horas_produtivas: number | null;
+  horas_improdutivas: number | null;
+  valor_hora_improdutiva: number | null;
 }
 
 function CustosPage() {
@@ -246,7 +255,7 @@ function CustosPage() {
     const { data, error } = await supabase
       .from("medicoes_diarias")
       .select(
-        "id, equipamento, contrato, contrato_id, data, valor_hora, manha_inicio, manha_final, tarde_inicio, tarde_final",
+        "id, equipamento, contrato, contrato_id, data, valor_hora, manha_inicio, manha_final, tarde_inicio, tarde_final, horas_produtivas, horas_improdutivas, valor_hora_improdutiva",
       );
     if (error) {
       console.error("Erro ao carregar medições para os custos:", error);
@@ -271,6 +280,9 @@ function CustosPage() {
         manha_final: item.manha_final,
         tarde_inicio: item.tarde_inicio,
         tarde_final: item.tarde_final,
+        horas_produtivas: item.horas_produtivas,
+        horas_improdutivas: item.horas_improdutivas,
+        valor_hora_improdutiva: item.valor_hora_improdutiva,
       })),
     );
   }
@@ -278,6 +290,7 @@ function CustosPage() {
   const totalMedicoesPeriodo = useMemo(() => {
     const contrato = contratos.find((item) => item.nome === filtroContrato);
     const contratoCasan = filtroContrato.toUpperCase().includes("CASAN");
+    const contratoBomDespacho = isContratoBomDespacho(filtroContrato);
     const mesReferencia = date.substring(0, 7);
     const dataInicialEfetiva = filtroDataInicial || `${mesReferencia}-01`;
     const dataFinalEfetiva =
@@ -306,6 +319,18 @@ function CustosPage() {
       });
       return Array.from(valoresMensaisPorEquipamento.values()).reduce(
         (total, valorMensal) => total + valorMensal,
+        0,
+      );
+    }
+
+    if (contratoBomDespacho) {
+      return medicoesDoPeriodo.reduce(
+        (total, medicao) => total + calcularHorasBomDespacho(
+          medicao.horas_produtivas,
+          medicao.horas_improdutivas,
+          VALOR_HORA_PRODUTIVA_BOM_DESPACHO,
+          medicao.valor_hora_improdutiva ?? VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
+        ).valorTotal,
         0,
       );
     }
