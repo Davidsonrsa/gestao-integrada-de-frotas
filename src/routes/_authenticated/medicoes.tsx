@@ -17,7 +17,8 @@ import { requireAcessoMedicoes } from "@/lib/route-guards";
 import { formatarDuasCasas } from "@/lib/medicao-formatacao";
 import {
   calcularHorasBomDespacho,
-  isContratoBomDespacho,
+  isContratoComHorasProdutivas,
+  isContratoCopasaVarginha,
   VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
   VALOR_HORA_PRODUTIVA_BOM_DESPACHO,
 } from "@/lib/medicao-bom-despacho";
@@ -433,7 +434,7 @@ export function MedicoesPage() {
                 codigo: formCodigo,
                 tipo: formTipo,
                 operador: formOperador,
-                valorHora: isContratoBomDespacho(contratoSelecionado)
+                valorHora: isContratoComHorasProdutivas(contratoSelecionado)
                   ? VALOR_HORA_PRODUTIVA_BOM_DESPACHO
                   : Number(formValorHora),
               }
@@ -448,7 +449,7 @@ export function MedicoesPage() {
         codigo: formCodigo,
         tipo: formTipo,
         operador: formOperador || "Não informado",
-        valorHora: isContratoBomDespacho(contratoSelecionado)
+        valorHora: isContratoComHorasProdutivas(contratoSelecionado)
           ? VALOR_HORA_PRODUTIVA_BOM_DESPACHO
           : Number(formValorHora) || 0,
         dataAprovacao: new Date().toISOString().split("T")[0],
@@ -653,7 +654,7 @@ const calcularTotalMes = (mesId: string) => {
     maquinasDoMes.forEach((maq) => {
       if (maq.dias && Array.isArray(maq.dias)) {
         maq.dias.forEach((d) => {
-          if (isContratoBomDespacho(contratoSelecionado)) {
+          if (isContratoComHorasProdutivas(contratoSelecionado)) {
             totalMes += calcularHorasBomDespacho(d.horasProdutivas, d.horasImprodutivas).valorTotal;
             return;
           }
@@ -691,7 +692,7 @@ const calcularTotalMes = (mesId: string) => {
         dia.horasImprodutivas ||
         dia.observacao,
     );
-    const bomDespacho = isContratoBomDespacho(contratoSelecionado);
+    const bomDespacho = isContratoComHorasProdutivas(contratoSelecionado);
     const lancamentos = diasComLancamento.map((dia) => ({
       contrato: contratoSelecionado.numero,
       contrato_id: contratoSelecionado.id,
@@ -759,7 +760,8 @@ const calcularTotalMes = (mesId: string) => {
       return;
     }
 
-    const bomDespacho = isContratoBomDespacho(contratoSelecionado);
+    const bomDespacho = isContratoComHorasProdutivas(contratoSelecionado);
+    const copasaVarginha = isContratoCopasaVarginha(contratoSelecionado);
     const isCasan =
       contratoSelecionado.numero.includes("1546") ||
       contratoSelecionado.contratante.toUpperCase().includes("CASAN");
@@ -788,16 +790,46 @@ const calcularTotalMes = (mesId: string) => {
         { hp: 0, hi: 0, valor: 0 },
       );
 
+      const cabecalhoPrincipal: (string | null)[] = ["Data", "Dia"];
+      const cabecalhoSecundario: (string | null)[] = ["", ""];
+      if (copasaVarginha) {
+        cabecalhoPrincipal.push("MANHÃ", null, null, "TARDE", null, null);
+        cabecalhoSecundario.push("INI", "FIM", "SUB", "INI", "FIM", "SUB");
+      }
+      cabecalhoPrincipal.push(
+        "HORAS PRODUTIVAS",
+        null,
+        "HORAS IMPRODUTIVAS",
+        null,
+        "TOTAL HORAS",
+        "VALOR TOTAL",
+        "OBSERVAÇÃO",
+      );
+      cabecalhoSecundario.push(
+        "HP",
+        `R$ ${formatarDuasCasas(VALOR_HORA_PRODUTIVA_BOM_DESPACHO)}`,
+        "HI",
+        `R$ ${formatarDuasCasas(VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO)}`,
+        "",
+        "",
+        "",
+      );
+
       linhas.push(
         [`CONTROLE DE HORAS PRODUTIVAS E IMPRODUTIVAS - ${mesAno}`],
         ["CONTRATANTE:", contratoSelecionado.contratante.toUpperCase()],
         ["CONTRATO Nº:", contratoSelecionado.numero],
         ["EQUIPAMENTO:", equipamento],
         ["OPERADOR:", maquina.operador.toUpperCase()],
-        ["HORA PRODUTIVA:", formatarMoeda(VALOR_HORA_PRODUTIVA_BOM_DESPACHO), "HORA IMPRODUTIVA:", formatarMoeda(VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO)],
+        [
+          "HORA PRODUTIVA:",
+          formatarMoeda(VALOR_HORA_PRODUTIVA_BOM_DESPACHO),
+          "HORA IMPRODUTIVA:",
+          formatarMoeda(VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO),
+        ],
         [],
-        ["Data", "Dia", "HORAS PRODUTIVAS", null, "HORAS IMPRODUTIVAS", null, "TOTAL HORAS", "VALOR TOTAL", "OBSERVAÇÃO"],
-        ["", "", "HP", `R$ ${formatarDuasCasas(VALOR_HORA_PRODUTIVA_BOM_DESPACHO)}`, "HI", `R$ ${formatarDuasCasas(VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO)}`, "", "", ""],
+        cabecalhoPrincipal,
+        cabecalhoSecundario,
       );
 
       maquina.dias.forEach((dia) => {
@@ -806,9 +838,20 @@ const calcularTotalMes = (mesId: string) => {
         totalHi += calculo.hi;
         totalValorHp += calculo.valorProdutivo;
         totalValorHi += calculo.valorImprodutivo;
-        linhas.push([
-          dia.dataStr,
-          dia.diaSemana,
+        const linhaDia: (string | number | null)[] = [dia.dataStr, dia.diaSemana];
+        if (copasaVarginha) {
+          const subtotalManha = calcularSubtotal(dia.manhaInicio, dia.manhaFim);
+          const subtotalTarde = calcularSubtotal(dia.tardeInicio, dia.tardeFim);
+          linhaDia.push(
+            dia.manhaInicio,
+            dia.manhaFim,
+            subtotalManha > 0 ? formatarDuasCasas(subtotalManha) : "",
+            dia.tardeInicio,
+            dia.tardeFim,
+            subtotalTarde > 0 ? formatarDuasCasas(subtotalTarde) : "",
+          );
+        }
+        linhaDia.push(
           calculo.hp || "",
           calculo.valorProdutivo > 0 ? formatarMoeda(calculo.valorProdutivo) : "",
           calculo.hi || "",
@@ -816,12 +859,13 @@ const calcularTotalMes = (mesId: string) => {
           calculo.totalHoras > 0 ? formatarDuasCasas(calculo.totalHoras) : "",
           calculo.valorTotal > 0 ? formatarMoeda(calculo.valorTotal) : "",
           dia.observacao,
-        ]);
+        );
+        linhas.push(linhaDia);
       });
 
-      linhas.push([
-        "TOTAL GERAL",
-        null,
+      const linhaTotal: (string | number | null)[] = ["TOTAL GERAL", null];
+      if (copasaVarginha) linhaTotal.push(null, null, null, null, null, null);
+      linhaTotal.push(
         formatarDuasCasas(totalHp),
         formatarMoeda(totalValorHp),
         formatarDuasCasas(totalHi),
@@ -829,7 +873,8 @@ const calcularTotalMes = (mesId: string) => {
         formatarDuasCasas(totalHp + totalHi),
         formatarMoeda(totalValorHp + totalValorHi),
         "",
-      ]);
+      );
+      linhas.push(linhaTotal);
       linhas.push(
         [],
         ["Total do contrato no mês:", `HP ${formatarDuasCasas(totalContrato.hp)}h | HI ${formatarDuasCasas(totalContrato.hi)}h | ${formatarMoeda(totalContrato.valor)}`],
@@ -999,6 +1044,7 @@ const calcularTotalMes = (mesId: string) => {
       ? [
           { wch: 14 },
           { wch: 18 },
+          ...(copasaVarginha ? Array.from({ length: 6 }, () => ({ wch: 10 })) : []),
           { wch: 14 },
           { wch: 18 },
           { wch: 14 },
@@ -1034,16 +1080,30 @@ const calcularTotalMes = (mesId: string) => {
           { wch: 28 },
         ];
     planilha["!merges"] = bomDespacho
-      ? [
-          { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
-          { s: { r: linhaCabecalho, c: 0 }, e: { r: linhaCabecalho + 1, c: 0 } },
-          { s: { r: linhaCabecalho, c: 1 }, e: { r: linhaCabecalho + 1, c: 1 } },
-          { s: { r: linhaCabecalho, c: 2 }, e: { r: linhaCabecalho, c: 3 } },
-          { s: { r: linhaCabecalho, c: 4 }, e: { r: linhaCabecalho, c: 5 } },
-          { s: { r: linhaCabecalho, c: 6 }, e: { r: linhaCabecalho + 1, c: 6 } },
-          { s: { r: linhaCabecalho, c: 7 }, e: { r: linhaCabecalho + 1, c: 7 } },
-          { s: { r: linhaCabecalho, c: 8 }, e: { r: linhaCabecalho + 1, c: 8 } },
-        ]
+      ? (() => {
+          const deslocamento = copasaVarginha ? 6 : 0;
+          const hp = 2 + deslocamento;
+          const hi = 4 + deslocamento;
+          const totalHoras = 6 + deslocamento;
+          const valorTotal = 7 + deslocamento;
+          const observacao = 8 + deslocamento;
+          return [
+            { s: { r: 0, c: 0 }, e: { r: 0, c: observacao } },
+            { s: { r: linhaCabecalho, c: 0 }, e: { r: linhaCabecalho + 1, c: 0 } },
+            { s: { r: linhaCabecalho, c: 1 }, e: { r: linhaCabecalho + 1, c: 1 } },
+            ...(copasaVarginha
+              ? [
+                  { s: { r: linhaCabecalho, c: 2 }, e: { r: linhaCabecalho, c: 4 } },
+                  { s: { r: linhaCabecalho, c: 5 }, e: { r: linhaCabecalho, c: 7 } },
+                ]
+              : []),
+            { s: { r: linhaCabecalho, c: hp }, e: { r: linhaCabecalho, c: hp + 1 } },
+            { s: { r: linhaCabecalho, c: hi }, e: { r: linhaCabecalho, c: hi + 1 } },
+            { s: { r: linhaCabecalho, c: totalHoras }, e: { r: linhaCabecalho + 1, c: totalHoras } },
+            { s: { r: linhaCabecalho, c: valorTotal }, e: { r: linhaCabecalho + 1, c: valorTotal } },
+            { s: { r: linhaCabecalho, c: observacao }, e: { r: linhaCabecalho + 1, c: observacao } },
+          ];
+        })()
       : isCasan
       ? [
           { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } },
@@ -1310,7 +1370,7 @@ const calcularTotalMes = (mesId: string) => {
         // ==========================================
         // BOM DESPACHO
         // ==========================================
-        if (isContratoBomDespacho(contratoSelecionado)) {
+        if (isContratoComHorasProdutivas(contratoSelecionado)) {
           if (Array.isArray(maq.dias)) {
             maq.dias.forEach((dia) => {
               valorTotal += calcularHorasBomDespacho(
@@ -1525,7 +1585,7 @@ const calcularTotalMes = (mesId: string) => {
 
             const isCasanContrato = contratoSelecionado?.numero.includes("1546") || contratoSelecionado?.contratante.includes("CASAN");
 
-            if (isContratoBomDespacho(contratoSelecionado)) {
+            if (isContratoComHorasProdutivas(contratoSelecionado)) {
               return (
                 <MedicaoBomDespacho
                   contratante={contratoSelecionado.contratante}
@@ -1534,6 +1594,7 @@ const calcularTotalMes = (mesId: string) => {
                   ano={mesSelecionado.ano}
                   maquina={maqAtiva}
                   maquinasDoMes={listaMes}
+                  mostrarHorarios={isContratoCopasaVarginha(contratoSelecionado)}
                   onAtualizarDia={(indice, campo, valor) => {
                     setMaquinas(maquinas.map((maquina) =>
                       maquina.id === maqAtiva.id
@@ -2280,7 +2341,7 @@ const calcularTotalMes = (mesId: string) => {
                   className="w-full border p-2 rounded text-sm"
                 />
               </div>
-              {isContratoBomDespacho(contratoSelecionado) ? (
+              {isContratoComHorasProdutivas(contratoSelecionado) ? (
                 <div className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm text-gray-700">
                   <p><strong>Hora produtiva (HP):</strong> R$ {formatarDuasCasas(VALOR_HORA_PRODUTIVA_BOM_DESPACHO)}</p>
                   <p><strong>Hora improdutiva (HI):</strong> R$ {formatarDuasCasas(VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO)}</p>

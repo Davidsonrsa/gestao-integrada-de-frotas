@@ -1,5 +1,5 @@
 import {
-  calcularHorasBomDespacho,
+  calcularMedicaoComHorasAnteriores,
   type DiaHorasBomDespacho,
   VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
   VALOR_HORA_PRODUTIVA_BOM_DESPACHO,
@@ -11,9 +11,19 @@ interface MaquinaBomDespacho {
   codigo: string;
   tipo: string;
   operador: string;
+  valorHora: number;
   dataAprovacao: string;
   dias: DiaHorasBomDespacho[];
 }
+
+type CampoDia =
+  | "manhaInicio"
+  | "manhaFim"
+  | "tardeInicio"
+  | "tardeFim"
+  | "horasProdutivas"
+  | "horasImprodutivas"
+  | "observacao";
 
 interface MedicaoBomDespachoProps {
   contratante: string;
@@ -22,12 +32,25 @@ interface MedicaoBomDespachoProps {
   ano: number;
   maquina: MaquinaBomDespacho;
   maquinasDoMes: MaquinaBomDespacho[];
-  onAtualizarDia: (
-    indice: number,
-    campo: "horasProdutivas" | "horasImprodutivas" | "observacao",
-    valor: string,
-  ) => void;
+  mostrarHorarios: boolean;
+  onAtualizarDia: (indice: number, campo: CampoDia, valor: string) => void;
   onAtualizarDataAprovacao: (valor: string) => void;
+}
+
+function calcularSubtotal(inicio: string, fim: string): number {
+  if (!inicio || !fim) return 0;
+  const [horaInicio = 0, minutoInicio = 0] = inicio.split(":").map(Number);
+  const [horaFim = 0, minutoFim = 0] = fim.split(":").map(Number);
+  const minutos = horaFim * 60 + minutoFim - (horaInicio * 60 + minutoInicio);
+  return minutos > 0 ? minutos / 60 : 0;
+}
+
+function formatarHoraInput(valor: string): string {
+  const limpo = valor.replace(/\D/g, "");
+  if (!limpo) return "";
+  if (limpo.length <= 2) return `${limpo.padStart(2, "0")}:00`;
+  if (limpo.length === 3) return `${limpo.slice(0, 1).padStart(2, "0")}:${limpo.slice(1, 3)}`;
+  return `${limpo.slice(0, 2)}:${limpo.slice(2, 4)}`;
 }
 
 export function MedicaoBomDespacho({
@@ -37,6 +60,7 @@ export function MedicaoBomDespacho({
   ano,
   maquina,
   maquinasDoMes,
+  mostrarHorarios,
   onAtualizarDia,
   onAtualizarDataAprovacao,
 }: MedicaoBomDespachoProps) {
@@ -57,6 +81,23 @@ export function MedicaoBomDespacho({
       return totais;
     },
     { hp: 0, hi: 0, valor: 0 },
+  );
+
+  const campoHorario = (
+    dia: DiaHorasBomDespacho,
+    indice: number,
+    campo: "manhaInicio" | "manhaFim" | "tardeInicio" | "tardeFim",
+    placeholder: string,
+  ) => (
+    <input
+      aria-label={`${campo} do dia ${indice + 1}`}
+      type="text"
+      value={dia[campo]}
+      placeholder={placeholder}
+      onChange={(event) => onAtualizarDia(indice, campo, event.target.value)}
+      onBlur={(event) => onAtualizarDia(indice, campo, formatarHoraInput(event.target.value))}
+      className="w-11 rounded border bg-white p-0.5 text-center text-[10px] print:border-none print:bg-transparent"
+    />
   );
 
   return (
@@ -91,6 +132,16 @@ export function MedicaoBomDespacho({
               <th className="border-r border-gray-800 p-1" rowSpan={2}>
                 Dia
               </th>
+              {mostrarHorarios && (
+                <>
+                  <th className="border-r border-gray-800 p-1" colSpan={3}>
+                    MANHÃ
+                  </th>
+                  <th className="border-r border-gray-800 p-1" colSpan={3}>
+                    TARDE
+                  </th>
+                </>
+              )}
               <th className="border-r border-gray-800 p-1" colSpan={2}>
                 HORAS PRODUTIVAS
               </th>
@@ -108,6 +159,16 @@ export function MedicaoBomDespacho({
               </th>
             </tr>
             <tr className="border-b border-gray-800 bg-gray-100 text-center font-semibold text-gray-800">
+              {mostrarHorarios && (
+                <>
+                  <th className="border-r border-gray-800 p-0.5">INI</th>
+                  <th className="border-r border-gray-800 p-0.5">FIM</th>
+                  <th className="border-r border-gray-800 p-0.5">SUB</th>
+                  <th className="border-r border-gray-800 p-0.5">INI</th>
+                  <th className="border-r border-gray-800 p-0.5">FIM</th>
+                  <th className="border-r border-gray-800 p-0.5">SUB</th>
+                </>
+              )}
               <th className="border-r border-gray-800 p-0.5">HP</th>
               <th className="border-r border-gray-800 p-0.5">
                 R$ {formatarDuasCasas(VALOR_HORA_PRODUTIVA_BOM_DESPACHO)}
@@ -121,6 +182,8 @@ export function MedicaoBomDespacho({
           <tbody>
             {maquina.dias.map((dia, indice) => {
               const calculo = calcularHorasBomDespacho(dia.horasProdutivas, dia.horasImprodutivas);
+              const subManha = calcularSubtotal(dia.manhaInicio, dia.manhaFim);
+              const subTarde = calcularSubtotal(dia.tardeInicio, dia.tardeFim);
               totalHp += calculo.hp;
               totalHi += calculo.hi;
               totalValorHp += calculo.valorProdutivo;
@@ -135,6 +198,28 @@ export function MedicaoBomDespacho({
                 >
                   <td className="border-r border-gray-300 p-0.5">{dia.dataStr}</td>
                   <td className="border-r border-gray-300 p-0.5">{dia.diaSemana}</td>
+                  {mostrarHorarios && (
+                    <>
+                      <td className="border-r border-gray-300 p-0.5">
+                        {campoHorario(dia, indice, "manhaInicio", "07:00")}
+                      </td>
+                      <td className="border-r border-gray-300 p-0.5">
+                        {campoHorario(dia, indice, "manhaFim", "12:00")}
+                      </td>
+                      <td className="border-r border-gray-300 p-0.5">
+                        {subManha > 0 ? formatarDuasCasas(subManha) : ""}
+                      </td>
+                      <td className="border-r border-gray-300 p-0.5">
+                        {campoHorario(dia, indice, "tardeInicio", "13:00")}
+                      </td>
+                      <td className="border-r border-gray-300 p-0.5">
+                        {campoHorario(dia, indice, "tardeFim", "18:00")}
+                      </td>
+                      <td className="border-r border-gray-300 p-0.5">
+                        {subTarde > 0 ? formatarDuasCasas(subTarde) : ""}
+                      </td>
+                    </>
+                  )}
                   <td className="border-r border-gray-300 p-0.5">
                     <input
                       aria-label={`HP do dia ${indice + 1}`}
@@ -145,7 +230,7 @@ export function MedicaoBomDespacho({
                       onChange={(event) =>
                         onAtualizarDia(indice, "horasProdutivas", event.target.value)
                       }
-                      className="w-14 rounded border bg-white p-0.5 text-center text-[10px] print:border-none print:bg-transparent"
+                      className="w-12 rounded border bg-white p-0.5 text-center text-[10px] print:border-none print:bg-transparent"
                       placeholder="0"
                     />
                   </td>
@@ -164,7 +249,7 @@ export function MedicaoBomDespacho({
                       onChange={(event) =>
                         onAtualizarDia(indice, "horasImprodutivas", event.target.value)
                       }
-                      className="w-14 rounded border bg-white p-0.5 text-center text-[10px] print:border-none print:bg-transparent"
+                      className="w-12 rounded border bg-white p-0.5 text-center text-[10px] print:border-none print:bg-transparent"
                       placeholder="0"
                     />
                   </td>
@@ -194,7 +279,7 @@ export function MedicaoBomDespacho({
           </tbody>
           <tfoot>
             <tr className="border-t border-gray-800 bg-gray-200 text-center text-[10px] font-bold">
-              <td className="border-r border-gray-800 p-1" colSpan={2}>
+              <td className="border-r border-gray-800 p-1" colSpan={mostrarHorarios ? 8 : 2}>
                 TOTAL GERAL
               </td>
               <td className="border-r border-gray-800 p-1">{formatarDuasCasas(totalHp)}</td>

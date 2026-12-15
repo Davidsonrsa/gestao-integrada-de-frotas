@@ -4,8 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { DashboardFinanceiro } from "@/components/DashboardFinanceiro";
 import { requireAdmin } from "@/lib/route-guards";
 import {
-  calcularHorasBomDespacho,
-  isContratoBomDespacho,
+  calcularMedicaoComHorasAnteriores,
+  isContratoComHorasProdutivas,
+  isContratoCopasaVarginha,
   VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
   VALOR_HORA_PRODUTIVA_BOM_DESPACHO,
 } from "@/lib/medicao-bom-despacho";
@@ -290,7 +291,8 @@ function CustosPage() {
   const totalMedicoesPeriodo = useMemo(() => {
     const contrato = contratos.find((item) => item.nome === filtroContrato);
     const contratoCasan = filtroContrato.toUpperCase().includes("CASAN");
-    const contratoBomDespacho = isContratoBomDespacho(filtroContrato);
+    const contratoComHorasProdutivas = isContratoComHorasProdutivas(filtroContrato);
+    const contratoCopasaVarginha = isContratoCopasaVarginha(filtroContrato);
     const mesReferencia = date.substring(0, 7);
     const dataInicialEfetiva = filtroDataInicial || `${mesReferencia}-01`;
     const dataFinalEfetiva =
@@ -323,7 +325,7 @@ function CustosPage() {
       );
     }
 
-    if (contratoBomDespacho) {
+    if (contratoComHorasProdutivas) {
       return medicoesDoPeriodo.reduce(
         (total, medicao) => total + calcularHorasBomDespacho(
           medicao.horas_produtivas,
