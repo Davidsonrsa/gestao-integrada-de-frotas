@@ -1,8 +1,6 @@
 import {
   calcularMedicaoComHorasAnteriores,
   type DiaHorasBomDespacho,
-  VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
-  VALOR_HORA_PRODUTIVA_BOM_DESPACHO,
 } from "@/lib/medicao-bom-despacho";
 import { formatarDuasCasas } from "@/lib/medicao-formatacao";
 
@@ -12,6 +10,7 @@ interface MaquinaBomDespacho {
   tipo: string;
   operador: string;
   valorHora: number;
+  valorHoraImprodutiva?: number | null;
   dataAprovacao: string;
   dias: DiaHorasBomDespacho[];
 }
@@ -33,6 +32,7 @@ interface MedicaoBomDespachoProps {
   maquina: MaquinaBomDespacho;
   maquinasDoMes: MaquinaBomDespacho[];
   mostrarHorarios: boolean;
+  onAtualizarTarifa: (campo: "valorHora" | "valorHoraImprodutiva", valor: string) => void;
   onAtualizarDia: (indice: number, campo: CampoDia, valor: string) => void;
   onAtualizarDataAprovacao: (valor: string) => void;
 }
@@ -61,6 +61,7 @@ export function MedicaoBomDespacho({
   maquina,
   maquinasDoMes,
   mostrarHorarios,
+  onAtualizarTarifa,
   onAtualizarDia,
   onAtualizarDataAprovacao,
 }: MedicaoBomDespachoProps) {
@@ -81,6 +82,7 @@ export function MedicaoBomDespacho({
       horasAnteriores,
       item.valorHora,
       mostrarHorarios,
+      item.valorHoraImprodutiva ?? 0,
     );
   };
 
@@ -130,8 +132,8 @@ export function MedicaoBomDespacho({
           </div>
           <div>OPERADOR: {maquina.operador.toUpperCase()}</div>
           <div className="md:text-right">
-            HP: R$ {formatarDuasCasas(VALOR_HORA_PRODUTIVA_BOM_DESPACHO)} | HI: R${" "}
-            {formatarDuasCasas(VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO)}
+            <label>HP (R$): <input aria-label="Tarifa HP (R$)" type="number" min="0" step="0.01" value={maquina.valorHora || ""} onChange={(event) => onAtualizarTarifa("valorHora", event.target.value)} className="w-20 rounded border p-0.5 print:border-none print:bg-transparent" /></label>{" "}
+            <label>HI (R$): <input aria-label="Tarifa HI (R$)" type="number" min="0" step="0.01" value={maquina.valorHoraImprodutiva ?? ""} onChange={(event) => onAtualizarTarifa("valorHoraImprodutiva", event.target.value)} className="w-20 rounded border p-0.5 print:border-none print:bg-transparent" /></label>
           </div>
         </div>
       </div>
@@ -185,11 +187,11 @@ export function MedicaoBomDespacho({
               )}
               <th className="border-r border-gray-800 p-0.5">HP</th>
               <th className="border-r border-gray-800 p-0.5">
-                R$ {formatarDuasCasas(VALOR_HORA_PRODUTIVA_BOM_DESPACHO)}
+                Valor HP (R$)
               </th>
               <th className="border-r border-gray-800 p-0.5">HI</th>
               <th className="border-r border-gray-800 p-0.5">
-                R$ {formatarDuasCasas(VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO)}
+                Valor HI (R$)
               </th>
             </tr>
           </thead>

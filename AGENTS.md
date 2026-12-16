@@ -66,3 +66,5 @@ Não há script de testes automatizados no `package.json`; para mudanças de com
 - [vite.config.ts](vite.config.ts): configuração integrada do Vite/TanStack Start.
 
 - Windowed navigation: a root-level JanelasManager intercepts same-origin link clicks and opens them in draggable iframe windows (iframe name gif-janela disables interception inside), so every page works unchanged in multiple windows.
+
+- HP/HI use manual equipment-month tariffs in screen, saves, Excel and costs; new rates start blank and saved rates remain intact.

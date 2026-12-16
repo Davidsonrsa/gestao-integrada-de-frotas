@@ -7,7 +7,6 @@ import {
   calcularMedicaoComHorasAnteriores,
   isContratoComHorasProdutivas,
   isContratoCopasaVarginha,
-  VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
 } from "@/lib/medicao-bom-despacho";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -339,7 +338,7 @@ function CustosPage() {
           horasAnteriores,
           medicao.valor_hora,
           contratoCopasaVarginha,
-          medicao.valor_hora_improdutiva ?? VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
+          medicao.valor_hora_improdutiva ?? 0,
         ).valorTotal;
       }, 0);
     }

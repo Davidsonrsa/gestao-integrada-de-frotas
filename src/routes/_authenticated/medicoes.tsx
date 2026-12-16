@@ -19,8 +19,6 @@ import {
   calcularMedicaoComHorasAnteriores,
   isContratoComHorasProdutivas,
   isContratoCopasaVarginha,
-  VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
-  VALOR_HORA_PRODUTIVA_BOM_DESPACHO,
 } from "@/lib/medicao-bom-despacho";
 import { MedicaoBomDespacho } from "@/components/medicoes/MedicaoBomDespacho";
 import { toast } from "sonner";
@@ -74,6 +72,7 @@ interface MaquinaMedicao {
   tipo: string;
   operador: string;
   valorHora: number;
+  valorHoraImprodutiva?: number | null;
   dataAprovacao: string;
   assinaturaResponsavel: string;
   assinaturaContratante: string;
@@ -172,6 +171,7 @@ export function MedicoesPage() {
   const [formTipo, setFormTipo] = useState("");
   const [formOperador, setFormOperador] = useState("");
   const [formValorHora, setFormValorHora] = useState("193.62");
+  const [formValorHoraImprodutiva, setFormValorHoraImprodutiva] = useState("");
   const [rascunhoCarregado, setRascunhoCarregado] = useState(false);
 
   useEffect(() => {
@@ -342,7 +342,7 @@ export function MedicoesPage() {
           const mesId = mes?.id;
           if (!mesId) return;
 
-          const chave = `${contratoId}:${mesId}:${item.equipamento}:${item.operador}:${item.valor_hora}`;
+          const chave = `${contratoId}:${mesId}:${item.equipamento}:${item.operador}:${item.valor_hora}:${item.valor_hora_improdutiva ?? ""}`;
           let maquina = persistidas.get(chave);
           if (!maquina) {
             const atual = atuais.find(
@@ -357,12 +357,13 @@ export function MedicoesPage() {
               tipo: item.equipamento,
               operador: item.operador,
               valorHora: item.valor_hora,
+              valorHoraImprodutiva: item.valor_hora_improdutiva,
               dataAprovacao: "",
               assinaturaResponsavel: "",
               assinaturaContratante: "",
               dias: gerarDiasDoMesEmBranco(mes.ano, mes.mesIndex),
             };
-            maquina = { ...maquina, dias: maquina.dias.map((dia) => ({ ...dia })) };
+            maquina = { ...maquina, valorHora: item.valor_hora, valorHoraImprodutiva: item.valor_hora_improdutiva, dias: maquina.dias.map((dia) => ({ ...dia })) };
             persistidas.set(chave, maquina);
           }
 
@@ -434,9 +435,8 @@ export function MedicoesPage() {
                 codigo: formCodigo,
                 tipo: formTipo,
                 operador: formOperador,
-                valorHora: isContratoComHorasProdutivas(contratoSelecionado)
-                  ? VALOR_HORA_PRODUTIVA_BOM_DESPACHO
-                  : Number(formValorHora),
+                valorHora: Number(formValorHora) || 0,
+                valorHoraImprodutiva: formValorHoraImprodutiva === "" ? null : Number(formValorHoraImprodutiva),
               }
             : m,
         ),
@@ -449,9 +449,8 @@ export function MedicoesPage() {
         codigo: formCodigo,
         tipo: formTipo,
         operador: formOperador || "Não informado",
-        valorHora: isContratoComHorasProdutivas(contratoSelecionado)
-          ? VALOR_HORA_PRODUTIVA_BOM_DESPACHO
-          : Number(formValorHora) || 0,
+        valorHora: Number(formValorHora) || 0,
+        valorHoraImprodutiva: formValorHoraImprodutiva === "" ? null : Number(formValorHoraImprodutiva),
         dataAprovacao: new Date().toISOString().split("T")[0],
         assinaturaResponsavel: "Responsável Técnico",
         assinaturaContratante: "Fiscal",
@@ -574,6 +573,7 @@ export function MedicoesPage() {
       ...maquina,
       id: crypto.randomUUID(),
       mesId: novoMesId,
+      ...(isContratoComHorasProdutivas(contratoSelecionado) ? { valorHora: 0, valorHoraImprodutiva: null } : {}),
       dataAprovacao: "",
       assinaturaResponsavel: "",
       assinaturaContratante: "",
@@ -663,6 +663,7 @@ const calcularTotalMes = (mesId: string) => {
               subM + subT,
               maq.valorHora,
               isContratoCopasaVarginha(contratoSelecionado),
+              maq.valorHoraImprodutiva ?? 0,
             ).valorTotal;
             return;
           }
@@ -704,8 +705,8 @@ const calcularTotalMes = (mesId: string) => {
       contrato_id: contratoSelecionado.id,
       equipamento: maquina.codigo,
       operador: maquina.operador || "Não informado",
-      valor_hora: bomDespacho ? VALOR_HORA_PRODUTIVA_BOM_DESPACHO : maquina.valorHora,
-      valor_hora_improdutiva: bomDespacho ? VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO : null,
+      valor_hora: maquina.valorHora,
+      valor_hora_improdutiva: bomDespacho ? (maquina.valorHoraImprodutiva ?? null) : null,
       horas_produtivas: bomDespacho && dia.horasProdutivas !== "" ? Number(dia.horasProdutivas) : null,
       horas_improdutivas: bomDespacho && dia.horasImprodutivas !== "" ? Number(dia.horasImprodutivas) : null,
       data: `${mesSelecionado.ano}-${String(mesSelecionado.mesIndex + 1).padStart(2, "0")}-${String(dia.dia).padStart(2, "0")}`,
@@ -796,6 +797,7 @@ const calcularTotalMes = (mesId: string) => {
               horasAnteriores,
               item.valorHora,
               copasaVarginha,
+              item.valorHoraImprodutiva ?? 0,
             );
             totais.hp += calculo.hp;
             totais.hi += calculo.hi;
@@ -823,9 +825,9 @@ const calcularTotalMes = (mesId: string) => {
       );
       cabecalhoSecundario.push(
         "HP",
-        `R$ ${formatarDuasCasas(VALOR_HORA_PRODUTIVA_BOM_DESPACHO)}`,
+        maquina.valorHora ? `R$ ${formatarDuasCasas(maquina.valorHora)}` : "",
         "HI",
-        `R$ ${formatarDuasCasas(VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO)}`,
+        maquina.valorHoraImprodutiva == null ? "" : `R$ ${formatarDuasCasas(maquina.valorHoraImprodutiva)}`,
         "",
         "",
         "",
@@ -839,9 +841,9 @@ const calcularTotalMes = (mesId: string) => {
         ["OPERADOR:", maquina.operador.toUpperCase()],
         [
           "HORA PRODUTIVA:",
-          formatarMoeda(VALOR_HORA_PRODUTIVA_BOM_DESPACHO),
+          maquina.valorHora ? formatarMoeda(maquina.valorHora) : "",
           "HORA IMPRODUTIVA:",
-          formatarMoeda(VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO),
+          maquina.valorHoraImprodutiva == null ? "" : formatarMoeda(maquina.valorHoraImprodutiva),
         ],
         [],
         cabecalhoPrincipal,
@@ -858,6 +860,7 @@ const calcularTotalMes = (mesId: string) => {
           horasAnteriores,
           maquina.valorHora,
           copasaVarginha,
+          maquina.valorHoraImprodutiva ?? 0,
         );
         totalHp += calculo.hp;
         totalHi += calculo.hi;
@@ -1408,6 +1411,7 @@ const calcularTotalMes = (mesId: string) => {
                 horasAnteriores,
                 maq.valorHora,
                 isContratoCopasaVarginha(contratoSelecionado),
+                maq.valorHoraImprodutiva ?? 0,
               ).valorTotal;
             });
           }
@@ -1502,7 +1506,8 @@ const calcularTotalMes = (mesId: string) => {
                   setFormCodigo("");
                   setFormTipo("");
                   setFormOperador("");
-                  setFormValorHora("193.62");
+                  setFormValorHora(isContratoComHorasProdutivas(contratoSelecionado) ? "" : "193.62");
+                  setFormValorHoraImprodutiva("");
                   setModalMaquinaAberto(true);
                 }}
                 className="flex items-center gap-1 bg-orange-600 text-white px-3 py-1.5 rounded-lg text-sm"
@@ -1569,7 +1574,8 @@ const calcularTotalMes = (mesId: string) => {
                           setFormCodigo(eq.codigo);
                           setFormTipo(eq.tipo);
                           setFormOperador(eq.operador);
-                          setFormValorHora(String(eq.valorHora));
+                          setFormValorHora(eq.valorHora ? String(eq.valorHora) : "");
+                          setFormValorHoraImprodutiva(eq.valorHoraImprodutiva == null ? "" : String(eq.valorHoraImprodutiva));
                           setModalMaquinaAberto(true);
                         }}
                         className="self-center rounded-md p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600"
@@ -1604,7 +1610,8 @@ const calcularTotalMes = (mesId: string) => {
                       setFormCodigo("RE01");
                       setFormTipo("Retroescavadeira");
                       setFormOperador("");
-                      setFormValorHora("193.62");
+                      setFormValorHora(isContratoComHorasProdutivas(contratoSelecionado) ? "" : "193.62");
+                      setFormValorHoraImprodutiva("");
                       setModalMaquinaAberto(true);
                     }}
                     className="bg-orange-600 text-white px-4 py-2 rounded-lg text-sm"
@@ -1627,6 +1634,13 @@ const calcularTotalMes = (mesId: string) => {
                   maquina={maqAtiva}
                   maquinasDoMes={listaMes}
                   mostrarHorarios={isContratoCopasaVarginha(contratoSelecionado)}
+                  onAtualizarTarifa={(campo, valor) => {
+                    setMaquinas(maquinas.map((maquina) =>
+                      maquina.id === maqAtiva.id
+                        ? { ...maquina, [campo]: valor === "" ? (campo === "valorHora" ? 0 : null) : Number(valor) }
+                        : maquina,
+                    ));
+                  }}
                   onAtualizarDia={(indice, campo, valor) => {
                     setMaquinas(maquinas.map((maquina) =>
                       maquina.id === maqAtiva.id
@@ -2374,9 +2388,13 @@ const calcularTotalMes = (mesId: string) => {
                 />
               </div>
               {isContratoComHorasProdutivas(contratoSelecionado) ? (
-                <div className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm text-gray-700">
-                  <p><strong>Hora produtiva (HP):</strong> R$ {formatarDuasCasas(VALOR_HORA_PRODUTIVA_BOM_DESPACHO)}</p>
-                  <p><strong>Hora improdutiva (HI):</strong> R$ {formatarDuasCasas(VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO)}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-xs font-semibold">Valor HP (R$)
+                    <input aria-label="Valor HP (R$)" type="number" min="0" step="0.01" value={formValorHora} onChange={(e) => setFormValorHora(e.target.value)} className="w-full border p-2 rounded text-sm" />
+                  </label>
+                  <label className="text-xs font-semibold">Valor HI (R$)
+                    <input aria-label="Valor HI (R$)" type="number" min="0" step="0.01" value={formValorHoraImprodutiva} onChange={(e) => setFormValorHoraImprodutiva(e.target.value)} className="w-full border p-2 rounded text-sm" />
+                  </label>
                 </div>
               ) : (
                 <div>

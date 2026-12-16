@@ -56,3 +56,5 @@
 - [x] RV-01/02/03: horímetro do implemento com controle da próxima manutenção
 - [x] Concluir e validar HP/HI na medição de Bom Despacho — salvamento, recarga e impressão A4 verificados
 - [x] Adaptar Copasa Varginha: manter manhã/tarde e acrescentar HP/HI ao final — salvamento, recarga e impressão A4 verificados
+
+- [ ] Deixar tarifas HP/HI manuais e em branco nos novos cadastros de Bom Despacho e Copasa Varginha; validar cálculo e salvamento.

@@ -1,6 +1,3 @@
-export const VALOR_HORA_PRODUTIVA_BOM_DESPACHO = 200;
-export const VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO = 72.5;
-
 export interface IdentificacaoContratoBomDespacho {
   contratante?: string;
   numero?: string;
@@ -62,8 +59,8 @@ function horasValidas(valor: number | string | null | undefined): number {
 export function calcularHorasBomDespacho(
   horasProdutivas: number | string | null | undefined,
   horasImprodutivas: number | string | null | undefined,
-  valorHoraProdutiva = VALOR_HORA_PRODUTIVA_BOM_DESPACHO,
-  valorHoraImprodutiva = VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
+  valorHoraProdutiva = 0,
+  valorHoraImprodutiva = 0,
 ) {
   const hp = horasValidas(horasProdutivas);
   const hi = horasValidas(horasImprodutivas);
@@ -86,7 +83,7 @@ export function calcularMedicaoComHorasAnteriores(
   horasAnteriores: number,
   valorHoraAnterior: number,
   permitirHorasAnteriores: boolean,
-  valorHoraImprodutiva = VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
+  valorHoraImprodutiva = 0,
 ) {
   const hpFoiLancado =
     horasProdutivas !== null && horasProdutivas !== undefined && horasProdutivas !== "";
@@ -106,7 +103,7 @@ export function calcularMedicaoComHorasAnteriores(
   return calcularHorasBomDespacho(
     horasProdutivas,
     horasImprodutivas,
-    VALOR_HORA_PRODUTIVA_BOM_DESPACHO,
+    valorHoraAnterior,
     valorHoraImprodutiva,
   );
 }
