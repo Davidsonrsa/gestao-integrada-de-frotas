@@ -54,5 +54,5 @@
 - [x] Catálogos: anexar PDF (bucket privado, ADM envia/remove, todos abrem)
 - [x] Operador acessa somente atualização de horímetro
 - [x] RV-01/02/03: horímetro do implemento com controle da próxima manutenção
-- [ ] Concluir e validar HP/HI na medição de Bom Despacho
-- [ ] Adaptar Copasa Varginha: manter manhã/tarde e acrescentar HP/HI ao final
+- [x] Concluir e validar HP/HI na medição de Bom Despacho — salvamento, recarga e impressão A4 verificados
+- [x] Adaptar Copasa Varginha: manter manhã/tarde e acrescentar HP/HI ao final — salvamento, recarga e impressão A4 verificados

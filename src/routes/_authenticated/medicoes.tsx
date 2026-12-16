@@ -16,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { requireAcessoMedicoes } from "@/lib/route-guards";
 import { formatarDuasCasas } from "@/lib/medicao-formatacao";
 import {
-  calcularHorasBomDespacho,
+  calcularMedicaoComHorasAnteriores,
   isContratoComHorasProdutivas,
   isContratoCopasaVarginha,
   VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
@@ -654,12 +654,18 @@ const calcularTotalMes = (mesId: string) => {
     maquinasDoMes.forEach((maq) => {
       if (maq.dias && Array.isArray(maq.dias)) {
         maq.dias.forEach((d) => {
-          if (isContratoComHorasProdutivas(contratoSelecionado)) {
-            totalMes += calcularHorasBomDespacho(d.horasProdutivas, d.horasImprodutivas).valorTotal;
-            return;
-          }
           const subM = calcularSubtotal(d.manhaInicio, d.manhaFim);
           const subT = calcularSubtotal(d.tardeInicio, d.tardeFim);
+          if (isContratoComHorasProdutivas(contratoSelecionado)) {
+            totalMes += calcularMedicaoComHorasAnteriores(
+              d.horasProdutivas,
+              d.horasImprodutivas,
+              subM + subT,
+              maq.valorHora,
+              isContratoCopasaVarginha(contratoSelecionado),
+            ).valorTotal;
+            return;
+          }
           totalMes += (subM + subT) * (Number(maq.valorHora) || 0);
         });
       }
@@ -777,10 +783,20 @@ const calcularTotalMes = (mesId: string) => {
       let totalHi = 0;
       let totalValorHp = 0;
       let totalValorHi = 0;
+      let totalHorasGeral = 0;
       const totalContrato = maquinasDoMes.reduce(
         (totais, item) => {
           item.dias.forEach((dia) => {
-            const calculo = calcularHorasBomDespacho(dia.horasProdutivas, dia.horasImprodutivas);
+            const horasAnteriores =
+              calcularSubtotal(dia.manhaInicio, dia.manhaFim) +
+              calcularSubtotal(dia.tardeInicio, dia.tardeFim);
+            const calculo = calcularMedicaoComHorasAnteriores(
+              dia.horasProdutivas,
+              dia.horasImprodutivas,
+              horasAnteriores,
+              item.valorHora,
+              copasaVarginha,
+            );
             totais.hp += calculo.hp;
             totais.hi += calculo.hi;
             totais.valor += calculo.valorTotal;
@@ -833,11 +849,21 @@ const calcularTotalMes = (mesId: string) => {
       );
 
       maquina.dias.forEach((dia) => {
-        const calculo = calcularHorasBomDespacho(dia.horasProdutivas, dia.horasImprodutivas);
+        const horasAnteriores =
+          calcularSubtotal(dia.manhaInicio, dia.manhaFim) +
+          calcularSubtotal(dia.tardeInicio, dia.tardeFim);
+        const calculo = calcularMedicaoComHorasAnteriores(
+          dia.horasProdutivas,
+          dia.horasImprodutivas,
+          horasAnteriores,
+          maquina.valorHora,
+          copasaVarginha,
+        );
         totalHp += calculo.hp;
         totalHi += calculo.hi;
         totalValorHp += calculo.valorProdutivo;
         totalValorHi += calculo.valorImprodutivo;
+        totalHorasGeral += calculo.totalHoras;
         const linhaDia: (string | number | null)[] = [dia.dataStr, dia.diaSemana];
         if (copasaVarginha) {
           const subtotalManha = calcularSubtotal(dia.manhaInicio, dia.manhaFim);
@@ -870,7 +896,7 @@ const calcularTotalMes = (mesId: string) => {
         formatarMoeda(totalValorHp),
         formatarDuasCasas(totalHi),
         formatarMoeda(totalValorHi),
-        formatarDuasCasas(totalHp + totalHi),
+        formatarDuasCasas(totalHorasGeral),
         formatarMoeda(totalValorHp + totalValorHi),
         "",
       );
@@ -1373,9 +1399,15 @@ const calcularTotalMes = (mesId: string) => {
         if (isContratoComHorasProdutivas(contratoSelecionado)) {
           if (Array.isArray(maq.dias)) {
             maq.dias.forEach((dia) => {
-              valorTotal += calcularHorasBomDespacho(
+              const horasAnteriores =
+                calcularSubtotal(dia.manhaInicio, dia.manhaFim) +
+                calcularSubtotal(dia.tardeInicio, dia.tardeFim);
+              valorTotal += calcularMedicaoComHorasAnteriores(
                 dia.horasProdutivas,
                 dia.horasImprodutivas,
+                horasAnteriores,
+                maq.valorHora,
+                isContratoCopasaVarginha(contratoSelecionado),
               ).valorTotal;
             });
           }

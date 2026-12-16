@@ -8,7 +8,6 @@ import {
   isContratoComHorasProdutivas,
   isContratoCopasaVarginha,
   VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
-  VALOR_HORA_PRODUTIVA_BOM_DESPACHO,
 } from "@/lib/medicao-bom-despacho";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -326,15 +325,23 @@ function CustosPage() {
     }
 
     if (contratoComHorasProdutivas) {
-      return medicoesDoPeriodo.reduce(
-        (total, medicao) => total + calcularHorasBomDespacho(
+      return medicoesDoPeriodo.reduce((total, medicao) => {
+        const horasAnteriores =
+          (medicao.manha_inicio != null && medicao.manha_final != null
+            ? Math.max(0, medicao.manha_final - medicao.manha_inicio)
+            : 0) +
+          (medicao.tarde_inicio != null && medicao.tarde_final != null
+            ? Math.max(0, medicao.tarde_final - medicao.tarde_inicio)
+            : 0);
+        return total + calcularMedicaoComHorasAnteriores(
           medicao.horas_produtivas,
           medicao.horas_improdutivas,
-          VALOR_HORA_PRODUTIVA_BOM_DESPACHO,
+          horasAnteriores,
+          medicao.valor_hora,
+          contratoCopasaVarginha,
           medicao.valor_hora_improdutiva ?? VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
-        ).valorTotal,
-        0,
-      );
+        ).valorTotal;
+      }, 0);
     }
 
     return medicoesDoPeriodo.reduce((total, medicao) => {

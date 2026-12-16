@@ -88,8 +88,10 @@ export function calcularMedicaoComHorasAnteriores(
   permitirHorasAnteriores: boolean,
   valorHoraImprodutiva = VALOR_HORA_IMPRODUTIVA_BOM_DESPACHO,
 ) {
-  const hpFoiLancado = horasProdutivas !== null && horasProdutivas !== undefined && horasProdutivas !== "";
-  const hiFoiLancado = horasImprodutivas !== null && horasImprodutivas !== undefined && horasImprodutivas !== "";
+  const hpFoiLancado =
+    horasProdutivas !== null && horasProdutivas !== undefined && horasProdutivas !== "";
+  const hiFoiLancado =
+    horasImprodutivas !== null && horasImprodutivas !== undefined && horasImprodutivas !== "";
   if (permitirHorasAnteriores && !hpFoiLancado && !hiFoiLancado) {
     const horas = horasValidas(horasAnteriores);
     return {

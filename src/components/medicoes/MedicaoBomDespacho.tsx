@@ -69,11 +69,25 @@ export function MedicaoBomDespacho({
   let totalValorHp = 0;
   let totalValorHi = 0;
   let totalGeral = 0;
+  let totalHorasGeral = 0;
+
+  const calcularDia = (item: MaquinaBomDespacho, dia: DiaHorasBomDespacho) => {
+    const horasAnteriores =
+      calcularSubtotal(dia.manhaInicio, dia.manhaFim) +
+      calcularSubtotal(dia.tardeInicio, dia.tardeFim);
+    return calcularMedicaoComHorasAnteriores(
+      dia.horasProdutivas,
+      dia.horasImprodutivas,
+      horasAnteriores,
+      item.valorHora,
+      mostrarHorarios,
+    );
+  };
 
   const totalContrato = maquinasDoMes.reduce(
     (totais, item) => {
       item.dias.forEach((dia) => {
-        const calculo = calcularHorasBomDespacho(dia.horasProdutivas, dia.horasImprodutivas);
+        const calculo = calcularDia(item, dia);
         totais.hp += calculo.hp;
         totais.hi += calculo.hi;
         totais.valor += calculo.valorTotal;
@@ -181,7 +195,7 @@ export function MedicaoBomDespacho({
           </thead>
           <tbody>
             {maquina.dias.map((dia, indice) => {
-              const calculo = calcularHorasBomDespacho(dia.horasProdutivas, dia.horasImprodutivas);
+              const calculo = calcularDia(maquina, dia);
               const subManha = calcularSubtotal(dia.manhaInicio, dia.manhaFim);
               const subTarde = calcularSubtotal(dia.tardeInicio, dia.tardeFim);
               totalHp += calculo.hp;
@@ -189,6 +203,7 @@ export function MedicaoBomDespacho({
               totalValorHp += calculo.valorProdutivo;
               totalValorHi += calculo.valorImprodutivo;
               totalGeral += calculo.valorTotal;
+              totalHorasGeral += calculo.totalHoras;
               const isFDS = dia.diaSemana === "sábado" || dia.diaSemana === "domingo";
 
               return (
@@ -290,9 +305,7 @@ export function MedicaoBomDespacho({
               <td className="border-r border-gray-800 p-1 text-green-800">
                 R$ {formatarDuasCasas(totalValorHi)}
               </td>
-              <td className="border-r border-gray-800 p-1">
-                {formatarDuasCasas(totalHp + totalHi)}
-              </td>
+              <td className="border-r border-gray-800 p-1">{formatarDuasCasas(totalHorasGeral)}</td>
               <td className="border-r border-gray-800 p-1 text-green-800">
                 R$ {formatarDuasCasas(totalGeral)}
               </td>
