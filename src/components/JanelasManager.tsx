@@ -33,6 +33,8 @@ export function JanelasManager() {
     if (window.parent !== window) return;
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      // Controles dentro de um link podem abrir seu próprio formulário, não a ficha.
+      if ((e.target as HTMLElement | null)?.closest?.("[data-sem-janela]")) return;
       const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || a.target === "_blank" || a.hasAttribute("download") || a.dataset["semJanela"] !== undefined) return;
       let url: URL;

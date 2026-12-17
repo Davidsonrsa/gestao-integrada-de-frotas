@@ -944,8 +944,10 @@ function BotaoPendenciasCard({
         }
         onClick={(e) => {
           e.preventDefault();
+          e.stopPropagation();
           setOpen(true);
         }}
+        data-sem-janela
       >
         <AlertCircle
           className={`w-3.5 h-3.5 ${temPendenciasAbertas ? "text-white animate-bounce" : "text-slate-500"}`}
