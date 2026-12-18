@@ -57,6 +57,6 @@
 - [x] Concluir e validar HP/HI na medição de Bom Despacho — salvamento, recarga e impressão A4 verificados
 - [x] Adaptar Copasa Varginha: manter manhã/tarde e acrescentar HP/HI ao final — salvamento, recarga e impressão A4 verificados
 
-- [ ] Deixar tarifas HP/HI manuais e em branco nos novos cadastros de Bom Despacho e Copasa Varginha; validar cálculo e salvamento.
+- [x] Tarifas HP/HI manuais em Bom Despacho e Copasa Varginha; campos em branco e cálculo/salvamento conferidos, 12 testes aprovados.
 
-- [ ] Corrigir abertura de Pendências na Frota e validar no aplicativo.
+- [x] Corrigir abertura de Pendências na Frota — botão geral e botão do equipamento verificados no aplicativo.
